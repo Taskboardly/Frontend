@@ -13,6 +13,7 @@ import { UserAvatar } from '@/components/ui/user-avatar';
 import { format } from '@/constant/format';
 import { cn } from '@/lib/utils';
 import { toastHelpers } from '@/hooks/use-toast';
+import StaticMethodConfirm from '@/components/modal/static-method-confirm';
 import {
   MARKDOWN_PROSE_CLASSNAME,
   MARKDOWN_REMARK_PLUGINS,
@@ -323,14 +324,24 @@ export const CommentList: React.FC<CommentListProps> = ({
     }
   };
 
-  const handleDelete = async (commentId: EntityId) => {
-    if (!window.confirm(t('issueDetail.comments.confirmDelete'))) return;
-    try {
-      await deleteComment(commentId);
-      toastHelpers.success({ title: t('issueDetail.comments.deleteSuccess') });
-    } catch {
-      toastHelpers.error({ title: t('issueDetail.comments.postError') });
-    }
+  const handleDelete = (commentId: EntityId) => {
+    StaticMethodConfirm.open({
+      title: t('issueDetail.comments.deleteTitle'),
+      content: t('issueDetail.comments.confirmDelete'),
+      okText: t('issueDetail.comments.deleteOk'),
+      cancelText: t('common.cancel'),
+      type: 'delete',
+      onOk: async () => {
+        try {
+          await deleteComment(commentId);
+          toastHelpers.success({
+            title: t('issueDetail.comments.deleteSuccess'),
+          });
+        } catch {
+          toastHelpers.error({ title: t('issueDetail.comments.postError') });
+        }
+      },
+    });
   };
 
   return (

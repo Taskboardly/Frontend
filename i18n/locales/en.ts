@@ -363,6 +363,11 @@ const en = {
         delete: 'Delete Version',
         description: 'Description',
       },
+      deleteModal: {
+        title: 'Delete version',
+        content: 'Are you sure you want to delete the version "{{name}}"?',
+        okText: 'Delete',
+      },
       validation: {
         nameMin: 'Version name must be 3–50 characters.',
         nameMax: 'Version name must be 3–50 characters.',
@@ -498,7 +503,9 @@ const en = {
         empty: 'No issue types found.',
       },
       deleteModal: {
+        title: 'Delete issue type',
         content: 'Are you sure you want to remove this issue type "{{name}}"?',
+        okText: 'Delete',
       },
       validation: {
         titleMin: 'Column name must be 3–50 characters.',
@@ -549,7 +556,9 @@ const en = {
         empty: 'No issue types found.',
       },
       deleteModal: {
-        content: 'Are you sure you want to remove this issue type "{{name}}"?',
+        title: 'Delete status',
+        content: 'Are you sure you want to delete the status "{{name}}"?',
+        okText: 'Delete',
       },
       createSuccess: 'New column added.',
       add: {
@@ -898,7 +907,9 @@ const en = {
       empty: 'No comments yet.',
       edited: 'edited',
       systemUpdated: 'updated this issue',
-      confirmDelete: 'Delete this comment?',
+      deleteTitle: 'Delete comment',
+      confirmDelete: 'Are you sure you want to delete this comment?',
+      deleteOk: 'Delete',
       postSuccess: 'Comment posted',
       postError: 'Failed to post comment',
       updateSuccess: 'Comment updated',

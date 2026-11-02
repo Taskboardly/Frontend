@@ -7,6 +7,7 @@ import dayjs from 'dayjs';
 
 import type { EntityId, Version } from '@/config/interface';
 import { CustomTable, type TableColumn } from '@/components/ui/custome-table';
+import staticMethodConfirm from '@/components/modal/static-method-confirm';
 import { actionsColumn } from './settings-table-parts';
 
 export interface VersionTableProps {
@@ -40,6 +41,21 @@ const VersionTable: React.FC<VersionTableProps> = ({
   canManage = false,
 }) => {
   const { t } = useTranslation();
+
+  const handleDelete = (record: Version) => {
+    staticMethodConfirm.open({
+      title: t('settings.versions.deleteModal.title'),
+      content: t('settings.versions.deleteModal.content', {
+        name: record?.name ?? '—',
+      }),
+      okText: t('settings.versions.deleteModal.okText'),
+      cancelText: t('common.cancel'),
+      type: 'delete',
+      onOk: () => {
+        if (record?.id) onDelete?.(record.id);
+      },
+    });
+  };
 
   const columns = useMemo<TableColumn<Version>[]>(() => {
     const base: TableColumn<Version>[] = [
@@ -113,12 +129,11 @@ const VersionTable: React.FC<VersionTableProps> = ({
           label: t('settings.versions.table.delete'),
           icon: <Trash2 />,
           tone: 'danger',
-          onClick: () => {
-            if (record?.id) onDelete?.(record.id);
-          },
+          onClick: () => handleDelete(record),
         },
       ]),
     ];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t, canManage, onEdit, onDelete]);
 
   return (
