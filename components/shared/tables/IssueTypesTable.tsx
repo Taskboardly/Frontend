@@ -39,9 +39,13 @@ export const IssueTypesTable: React.FC<IssueTypesTableProps> = ({
 
   const handleDelete = (record: IssueType) => {
     staticMethodConfirm.open({
+      title: t('settings.issueTypes.deleteModal.title'),
       content: t('settings.issueTypes.deleteModal.content', {
         name: record?.name ?? '—',
       }),
+      okText: t('settings.issueTypes.deleteModal.okText'),
+      cancelText: t('common.cancel'),
+      type: 'delete',
       onOk: () => {
         if (record?.id) onDelete?.(record.id);
       },

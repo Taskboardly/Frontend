@@ -39,9 +39,13 @@ export const StatusesTable: React.FC<StatusesTableProps> = ({
 
   const handleDelete = (record: Column) => {
     staticMethodConfirm.open({
+      title: t('settings.statuses.deleteModal.title'),
       content: t('settings.statuses.deleteModal.content', {
         name: record?.title ?? '—',
       }),
+      okText: t('settings.statuses.deleteModal.okText'),
+      cancelText: t('common.cancel'),
+      type: 'delete',
       onOk: () => {
         if (record?.id) onDelete?.(record.id);
       },

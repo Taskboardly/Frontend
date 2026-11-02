@@ -359,6 +359,11 @@ const vi = {
         delete: 'Xóa phiên bản',
         description: 'Mô tả',
       },
+      deleteModal: {
+        title: 'Xóa phiên bản',
+        content: 'Bạn có chắc chắn muốn xóa phiên bản "{{name}}"?',
+        okText: 'Xóa',
+      },
       validation: {
         nameMin: 'Tên phiên bản từ 3 đến 50 ký tự.',
         nameMax: 'Tên phiên bản từ 3 đến 50 ký tự.',
@@ -494,7 +499,9 @@ const vi = {
       },
       deleteLabel: 'Xóa loại công việc',
       deleteModal: {
+        title: 'Xóa loại công việc',
         content: 'Bạn có chắc muốn xoá loại công việc "{{name}}" không?',
+        okText: 'Xóa',
       },
       validation: {
         titleMin: 'Tên cột từ 3 đến 50 ký tự.',
@@ -545,7 +552,9 @@ const vi = {
         empty: 'Không có trạng thái nào.',
       },
       deleteModal: {
+        title: 'Xóa trạng thái',
         content: 'Bạn có chắc chắn muốn xóa trạng thái "{{name}}"?',
+        okText: 'Xóa',
       },
       createSuccess: 'Đã thêm cột mới.',
       add: {
@@ -894,7 +903,9 @@ const vi = {
       empty: 'Chưa có bình luận nào.',
       edited: 'đã chỉnh sửa',
       systemUpdated: 'đã cập nhật công việc',
-      confirmDelete: 'Xoá bình luận này?',
+      deleteTitle: 'Xóa bình luận',
+      confirmDelete: 'Bạn có chắc chắn muốn xóa bình luận này?',
+      deleteOk: 'Xóa',
       postSuccess: 'Đã đăng bình luận',
       postError: 'Đăng bình luận thất bại',
       updateSuccess: 'Đã cập nhật bình luận',
