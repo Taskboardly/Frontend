@@ -613,6 +613,12 @@ export interface NotificationSessionEvent {
   reason: NotificationSessionReason;
 }
 
+/** payload socket event board.member-removed: user vừa bị admin/PM gỡ khỏi board (README 4.6) */
+export interface BoardMemberRemovedEvent {
+  boardId: EntityId;
+  boardTitle: string;
+}
+
 // ─── Notification preferences (README 4.5 #6/#7) ───────────────
 export interface NotificationPreferenceItem {
   type: NotificationType;
