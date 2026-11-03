@@ -1251,6 +1251,15 @@ const en = {
     sceneLabel: 'A board with one card missing',
     goHome: 'Back to projects',
   },
+  forbidden: {
+    title: '403',
+    kicker: '403 · Access denied',
+    heading: 'You no longer have access to this project',
+    description:
+      'You were removed from this project, or were never added to it. Ask a project admin to invite you again, or head back to your projects.',
+    sceneLabel: 'A locked board',
+    goHome: 'Back to projects',
+  },
   validation: {
     fieldRequired: 'This field is required.',
     email: 'Email is invalid. (example@gmail.com)',

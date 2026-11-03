@@ -111,6 +111,53 @@ authorizedAxiosInstance.interceptors.request.use(
   }
 );
 
+/** errorCode BE trả về khi user không (còn) là thành viên board. */
+const NOT_BOARD_MEMBER = 'NOT_BOARD_MEMBER';
+const FORBIDDEN_PATH = '/403';
+
+const getErrorCode = (error: AxiosError): string | undefined => {
+  const data = error.response?.data;
+  if (data && typeof data === 'object' && 'errorCode' in data) {
+    return (data as { errorCode?: string }).errorCode;
+  }
+  return undefined;
+};
+
+/** boardId trong URL API `/v1/boards/{id}[/...]`; undefined với API card/comment. */
+const boardIdFromApiUrl = (url?: string): string | undefined =>
+  url?.match(/\/v1\/boards\/(\d+)(?:[/?]|$)/)?.[1];
+
+/** projectId trong path trang `/project/{id}[/...]`. */
+const projectIdFromPath = (pathname: string): string | undefined =>
+  pathname.match(/^\/project\/(\d+)(?:\/|$)/)?.[1];
+
+/**
+ * 403 NOT_BOARD_MEMBER cho chính board đang mở (admin gỡ user khỏi board trong
+ * lúc user vẫn đứng trong board, hoặc mở link board không phải của mình).
+ * API theo card/comment không có boardId trên URL → coi như board đang mở.
+ */
+const isLostBoardAccess = (error: AxiosError): boolean => {
+  if (error.response?.status !== 403) return false;
+  if (getErrorCode(error) !== NOT_BOARD_MEMBER) return false;
+  if (typeof window === 'undefined') return false;
+
+  const openBoardId = projectIdFromPath(window.location.pathname);
+  if (!openBoardId) return false;
+
+  const requestBoardId = boardIdFromApiUrl(error.config?.url);
+  return requestBoardId === undefined || requestBoardId === openBoardId;
+};
+
+// Nhiều request cùng 403 (list + detail + retry của react-query) → chỉ chuyển trang 1 lần.
+let forbiddenRedirectPending = false;
+
+const redirectToForbidden = () => {
+  if (forbiddenRedirectPending) return;
+  forbiddenRedirectPending = true;
+  // replace: không để trang board lỗi lại trong lịch sử, Back không quay về đó.
+  window.location.replace(FORBIDDEN_PATH);
+};
+
 // Interceptor response: Can thiệp vào giữa những cái response API
 authorizedAxiosInstance.interceptors.response.use(
   response => {
@@ -153,14 +200,23 @@ authorizedAxiosInstance.interceptors.response.use(
     ) {
       errorMessage = (response.data as { message: string }).message;
     }
+    // Mất quyền board đang mở → sang thẳng trang /403, không toast từng request
+    // lỗi. Các 403 khác (thiếu quyền theo role, sửa comment người khác, lời mời
+    // hết hạn...) vẫn giữ nguyên trang + toast như cũ.
+    if (isLostBoardAccess(error)) {
+      redirectToForbidden();
+      return Promise.reject(errorMessage);
+    }
+
     // Dùng toastify để hiển thị bất kể mọi mã lỗi lên trên màn hình - Ngoại trừ mã 410 - phục vụ việc tự động refresh lại token
     if (response?.status !== 410) {
       toastHelpers.error({ description: errorMessage });
     }
 
     // Chỉ redirect về login khi 401 (chưa/​hết xác thực).
-    // 403 = đã đăng nhập nhưng không đủ quyền → giữ nguyên trang, chỉ hiện toast
-    // lỗi (đã xử lý ở trên), KHÔNG đá user ra màn login.
+    // 403 còn lại = đã đăng nhập nhưng thiếu quyền → giữ nguyên trang, chỉ hiện
+    // toast (đã xử lý ở trên), KHÔNG đá user ra màn login. Riêng 403 mất quyền
+    // board đang mở đã chuyển sang /403 ở trên.
     if (response?.status === 401) {
       clearAccessToken();
       // Only redirect if we're in the browser
