@@ -55,6 +55,10 @@ export const MentionText: React.FC<MentionSpanProps> = ({
     );
   }
   const displayName = members.get(userCode);
+  // Mã dính chữ ("item@U-000006", xem remarkMention) mà không phải member → chữ thường, không tô.
+  if (!displayName && node?.properties?.dataMentionLoose) {
+    return <>{children}</>;
+  }
   const isSelf = selfUserCode !== null && userCode === selfUserCode;
   return (
     <span

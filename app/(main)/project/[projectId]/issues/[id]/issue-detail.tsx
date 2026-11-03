@@ -716,14 +716,16 @@ export function IssueDetail({ boardId, cardId, onClose }: IssueDetailProps) {
           />
         )}
 
-        {/* Description */}
-        <DescriptionCard
-          className="mb-6"
-          card={card}
-          isEditMode={isEditMode}
-          editValue={editFormData.description}
-          onEditChange={v => handleFieldChange('description', v)}
-        />
+        {/* Description: mention trong mô tả cũng hiện tên member thay cho mã */}
+        <MentionMembersContext.Provider value={mentionMembers}>
+          <DescriptionCard
+            className="mb-6"
+            card={card}
+            isEditMode={isEditMode}
+            editValue={editFormData.description}
+            onEditChange={v => handleFieldChange('description', v)}
+          />
+        </MentionMembersContext.Provider>
 
         {/* Attachments của issue */}
         {!isEditMode && card.attachments && card.attachments.length > 0 && (

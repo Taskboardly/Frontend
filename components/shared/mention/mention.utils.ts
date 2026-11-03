@@ -3,6 +3,16 @@ import type { PhrasingContent, Root, Text } from 'mdast';
 
 /** Chép nguyên văn BE notification-events.ts (README 4.2). Cờ g bắt buộc: matchAll + findAndReplace đều cần. */
 export const MENTION_REGEX = /(?<![\w@.])@([A-Za-z0-9_-]{2,32})/g;
+/**
+ * `@mã` dính liền chữ phía trước ("item@U-000006"): BE không coi là mention (không có thông báo),
+ * nhưng comment cũ lưu kiểu này khi nhãn `@[Tên]` bị dính chữ lúc gửi. Chỉ dùng để HIỂN THỊ /
+ * mở sửa thành tên khi mã là member của board; không dùng để parse.
+ */
+const GLUED_MENTION_REGEX = /(?<=[\w.])@([A-Za-z0-9_-]{2,32})/g;
+/** Ký tự trước `@` làm BE bỏ qua mention (phần phủ định trong lookbehind của MENTION_REGEX). */
+const MENTION_BLOCKING_PREV_CHAR = /[\w@.]/;
+/** Ký tự sau mã sẽ bị MENTION_REGEX nuốt vào mã. */
+const MENTION_CODE_CHAR = /[A-Za-z0-9_-]/;
 /** userCode chèn được thành mention hợp lệ (BE parse được). userCode thật: U-000001. */
 export const MENTIONABLE_USER_CODE_REGEX = /^[A-Za-z0-9_-]{2,32}$/;
 /** Query đang gõ ngay trước caret: "@ab" → ab; cho phép rỗng để mở popup ngay khi gõ @. */
@@ -100,7 +110,8 @@ export const insertMention = (
 
 /**
  * Trước khi gửi: `@[Tên]` → `@userCode` khi tên khớp đúng một member; không khớp (gõ tay,
- * trùng tên, đã rời board) giữ nguyên chữ.
+ * trùng tên, đã rời board) giữ nguyên chữ. Nhãn có thể dính chữ ("- List item@[Tên]" khi bấm
+ * nút List trước nhãn) → chèn khoảng trắng hai bên khi cần để BE vẫn parse được mention.
  */
 export const toMentionCodes = (
   content: string,
@@ -112,24 +123,38 @@ export const toMentionCodes = (
     const name = c.displayName.trim();
     codeByName.set(name, codeByName.has(name) ? null : c.userCode);
   }
-  return content.replace(MENTION_LABEL_REGEX, (match, name: string) => {
-    const code = codeByName.get(name.trim());
-    return code ? `@${code}` : match;
-  });
+  return content.replace(
+    MENTION_LABEL_REGEX,
+    (match, name: string, offset: number, whole: string) => {
+      const code = codeByName.get(name.trim());
+      if (!code) return match;
+      const prev = whole[offset - 1];
+      const next = whole[offset + match.length];
+      const before = prev && MENTION_BLOCKING_PREV_CHAR.test(prev) ? ' ' : '';
+      const after = next && MENTION_CODE_CHAR.test(next) ? ' ' : '';
+      return `${before}@${code}${after}`;
+    }
+  );
 };
 
-/** Khi mở sửa comment: `@userCode` → `@[Tên]` để người dùng thấy tên; mã lạ giữ nguyên. */
+/**
+ * Khi mở sửa comment: `@userCode` → `@[Tên]` để người dùng thấy tên; mã lạ giữ nguyên.
+ * Mã dính chữ của comment cũ cũng thành nhãn, lưu lại sẽ được toMentionCodes tách ra.
+ */
 export const toMentionLabels = (
   content: string,
   candidates: readonly MentionCandidate[]
 ): string => {
   if (!candidates.length) return content;
   const byCode = new Map(candidates.map(c => [c.userCode, c]));
-  return content.replace(MENTION_REGEX, (match, code: string) => {
+  const toLabel = (match: string, code: string) => {
     const candidate = byCode.get(code);
     const label = candidate && mentionLabelFor(candidate, candidates);
     return label ? `@[${label}]` : match;
-  });
+  };
+  return content
+    .replace(MENTION_REGEX, toLabel)
+    .replace(GLUED_MENTION_REGEX, toLabel);
 };
 
 const rank = (c: MentionCandidate, q: string): number => {
@@ -188,8 +213,10 @@ const mentionNode = (
 
 /**
  * Remark plugin: text node "@U-000001" → <span class="mention" data-mention="U-000001">@U-000001</span>;
- * nhãn trong ô soạn "@[Tên]" (preview trước khi gửi) → <span class="mention" data-mention-label="Tên">.
- * Chỉ duyệt node `text` (mdast-util-find-and-replace) nên inlineCode/code không bị đụng; bỏ qua link.
+ * nhãn trong ô soạn "@[Tên]" (preview trước khi gửi) → <span class="mention" data-mention-label="Tên">;
+ * mã dính chữ "item@U-000001" → thêm data-mention-loose (MentionText chỉ coi là mention khi là member).
+ * Chỉ duyệt node `text` (mdast-util-find-and-replace) nên inlineCode/code không bị đụng; bỏ qua link
+ * (email đã được GFM autolink trước nên không bị nhận nhầm).
  * Không tạo HTML thô → react-markdown render bằng React element, không dangerouslySetInnerHTML.
  */
 export const remarkMention = () => (tree: Root) => {
@@ -205,6 +232,11 @@ export const remarkMention = () => (tree: Root) => {
         MENTION_REGEX,
         (match: string, userCode: string): PhrasingContent =>
           mentionNode(match, { dataMention: userCode }),
+      ],
+      [
+        GLUED_MENTION_REGEX,
+        (match: string, userCode: string): PhrasingContent =>
+          mentionNode(match, { dataMention: userCode, dataMentionLoose: true }),
       ],
     ],
     { ignore: ['link', 'linkReference'] }
