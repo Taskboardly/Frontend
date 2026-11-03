@@ -1013,6 +1013,16 @@ const vi = {
       incompleteDescription:
         'Hãy mở liên kết trong email chúng tôi đã gửi, hoặc đăng nhập nếu tài khoản đã được xác minh.',
       goToLogin: 'Tới trang đăng nhập',
+      passwordTitle: 'Xác nhận đúng là bạn',
+      passwordDescription:
+        'Liên kết này được mở ở trình duyệt khác với nơi bạn đã đăng ký. Nhập mật khẩu bạn đã đặt cho {{email}} để hoàn tất.',
+      passwordLabel: 'Mật khẩu',
+      passwordSubmit: 'Xác minh và đăng nhập',
+      passwordWrong: 'Mật khẩu không đúng với tài khoản này.',
+      expiredTitle: 'Liên kết xác minh đã hết hạn',
+      expiredDescription:
+        'Liên kết chỉ có hiệu lực 24 giờ. Hãy đăng ký lại với cùng email để nhận liên kết mới.',
+      goToRegister: 'Đăng ký lại',
     },
     google: {
       dividerLogin: 'hoặc đăng nhập bằng email',
