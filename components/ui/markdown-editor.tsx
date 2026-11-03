@@ -85,8 +85,22 @@ function prefixLines(text: string, prefix: (index: number) => string) {
     .join('\n');
 }
 
-function applyFormat(
-  textarea: HTMLTextAreaElement,
+/**
+ * Xuống dòng chèn trước bảng để bảng cách nội dung phía trên đúng một dòng trống.
+ * Thiếu dòng trống, GFM coi các dòng `| … |` là phần nối tiếp của đoạn văn /
+ * list item phía trên nên bảng hiện thành chữ thô.
+ */
+function tableLeadingBreak(before: string) {
+  if (!before.trim()) return '';
+  if (/\n[ \t]*\n$/.test(before)) return '';
+  return before.endsWith('\n') ? '\n' : '\n\n';
+}
+
+export function applyFormat(
+  textarea: Pick<
+    HTMLTextAreaElement,
+    'selectionStart' | 'selectionEnd' | 'value'
+  >,
   action: FormatAction
 ): { value: string; selectionStart: number; selectionEnd: number } {
   const { selectionStart: start, selectionEnd: end, value } = textarea;
@@ -158,8 +172,9 @@ function applyFormat(
       break;
     }
     case 'table': {
-      const needsLeadingNewline = start > 0 && value[start - 1] !== '\n';
-      insertion = `${needsLeadingNewline ? '\n' : ''}| Header | Header |\n| --- | --- |\n| Cell | Cell |\n`;
+      // Chữ ngay sau caret trên cùng dòng sẽ bị GFM nuốt thành một hàng của bảng → tách bằng dòng trống.
+      const trailingBreak = /^[ \t]*(\n|$)/.test(value.slice(end)) ? '' : '\n';
+      insertion = `${tableLeadingBreak(value.slice(0, start))}| Header | Header |\n| --- | --- |\n| Cell | Cell |\n${trailingBreak}`;
       selectFrom = start + insertion.length;
       selectTo = selectFrom;
       break;
