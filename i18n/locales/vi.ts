@@ -1251,6 +1251,15 @@ const vi = {
     sceneLabel: 'Một board bị thiếu một thẻ',
     goHome: 'Về danh sách dự án',
   },
+  forbidden: {
+    title: '403',
+    kicker: '403 · Không có quyền truy cập',
+    heading: 'Bạn không còn quyền vào dự án này',
+    description:
+      'Bạn đã bị gỡ khỏi dự án hoặc chưa được thêm vào. Nhờ quản trị viên dự án mời lại, hoặc quay về danh sách dự án.',
+    sceneLabel: 'Một board đang bị khoá',
+    goHome: 'Về danh sách dự án',
+  },
   validation: {
     fieldRequired: 'Trường này là bắt buộc.',
     email: 'Email không hợp lệ. (ví dụ: example@gmail.com)',
