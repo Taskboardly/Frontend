@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { AuthService } from '@/lib/apis/auth';
+import { ApiError, toApiError } from '@/lib/api-error';
 import { stripAuthTokens } from '@/lib/auth-token';
 import { GoogleAuthStatus } from '@/config/enum';
 import {
@@ -41,13 +42,21 @@ export const loginUserAPI = createAsyncThunk<User, LoginUserRequest>(
 );
 
 // Xác minh email: BE kích hoạt tài khoản và cấp phiên luôn, nên coi như đã đăng nhập.
-export const verifyAccountAPI = createAsyncThunk<User, VerifyUserRequest>(
-  'user/verifyAccountAPI',
-  async (data: VerifyUserRequest) => {
+// Lỗi giữ nguyên `errorCode` của BE (VERIFICATION_PASSWORD_REQUIRED,
+// INVALID_CREDENTIALS, VERIFICATION_TOKEN_EXPIRED…) để trang xác minh rẽ nhánh
+// thay vì chỉ có message để toast.
+export const verifyAccountAPI = createAsyncThunk<
+  User,
+  VerifyUserRequest,
+  { rejectValue: ApiError }
+>('user/verifyAccountAPI', async (data, { rejectWithValue }) => {
+  try {
     const response = await AuthService.verifyUser({ user: data });
     return stripAuthTokens(response);
+  } catch (error) {
+    return rejectWithValue(toApiError(error));
   }
-);
+});
 
 // Đăng nhập / đăng ký bằng Google. Chỉ AUTHENTICATED mới có phiên;
 // PENDING_VERIFICATION = BE đã gửi mail xác minh, chưa đăng nhập.
@@ -108,7 +117,10 @@ export const userSlice = createSlice({
       })
       .addCase(verifyAccountAPI.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.error.message || 'Failed to verify account';
+        state.error =
+          action.payload?.message ||
+          action.error.message ||
+          'Failed to verify account';
       })
       // Google login lifecycle
       .addCase(loginWithGoogleAPI.pending, state => {

@@ -263,6 +263,11 @@ export interface RegisterUserResponse {
 export interface VerifyUserRequest {
   email: string;
   token: string;
+  /**
+   * Chỉ cần khi link mở ở trình duyệt khác nơi đã đăng ký: BE trả 403
+   * VERIFICATION_PASSWORD_REQUIRED, FE hỏi mật khẩu rồi gửi lại kèm trường này.
+   */
+  password?: string;
 }
 
 export interface LoginUserRequest {

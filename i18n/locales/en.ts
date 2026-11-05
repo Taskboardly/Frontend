@@ -1019,6 +1019,16 @@ const en = {
       incompleteDescription:
         'Open the link from the email we sent you, or sign in if your account is already verified.',
       goToLogin: 'Go to sign in',
+      passwordTitle: 'Confirm it is you',
+      passwordDescription:
+        'This link was opened in a different browser than the one you signed up from. Enter the password you chose for {{email}} to finish.',
+      passwordLabel: 'Password',
+      passwordSubmit: 'Verify and sign in',
+      passwordWrong: 'That password does not match this account.',
+      expiredTitle: 'This verification link has expired',
+      expiredDescription:
+        'Links are valid for 24 hours. Sign up again with the same email to get a fresh one.',
+      goToRegister: 'Sign up again',
     },
     google: {
       dividerLogin: 'or sign in with email',

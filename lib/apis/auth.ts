@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { sendPost, sendDelete, sendGet } from '@/utils/authorizeAxios';
 import { API_ROOT } from '@/utils/constants';
 import { clearAccessToken, setAccessToken } from '@/lib/auth-token';
@@ -18,16 +19,24 @@ export const AuthService = {
     return await sendPost(`${API_ROOT}/v1/auth/register`, user);
   },
 
-  /** Kích hoạt tài khoản; BE cấp phiên luôn (cookie + access token) như login. */
+  /**
+   * Kích hoạt tài khoản; BE cấp phiên luôn (cookie + access token) như login.
+   * Gọi axios gốc (không qua interceptor của authorizeAxios): interceptor toast
+   * mọi lỗi và reject bằng chuỗi message, trong khi trang xác minh cần
+   * `errorCode` để hỏi mật khẩu (VERIFICATION_PASSWORD_REQUIRED) hoặc báo link
+   * hết hạn thay vì toast rồi đẩy sang 404. Cookie verifySession/refreshToken
+   * vẫn đi kèm nhờ withCredentials.
+   */
   verifyUser: async ({
     user,
   }: {
     user: VerifyUserRequest;
   }): Promise<LoginUserResponse> => {
-    const result: LoginUserResponse = await sendPost(
-      `${API_ROOT}/v1/auth/verify-account`,
-      user
-    );
+    const response = await axios.post<
+      LoginUserResponse | { item: LoginUserResponse }
+    >(`${API_ROOT}/v1/auth/verify-account`, user, { withCredentials: true });
+    // ResponseInterceptor của BE bọc object đơn thành { item }.
+    const result = 'item' in response.data ? response.data.item : response.data;
     setAccessToken(result.accessToken);
     return result;
   },
