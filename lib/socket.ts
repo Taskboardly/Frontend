@@ -3,6 +3,7 @@ import config from '@/config';
 import { API_ROOT } from '@/utils/constants';
 import { getAccessToken } from '@/lib/auth-token';
 import type {
+  BoardMemberRemovedEvent,
   Notification,
   NotificationSessionEvent,
   UnreadCountResponse,
@@ -16,6 +17,8 @@ export const NOTIFICATION_SOCKET_EVENTS = {
   NEW: 'notification.new',
   UNREAD_COUNT: 'notification.unread-count',
   SESSION: 'notification.session',
+  /** Người nhận vừa bị gỡ khỏi board (BE `BoardsService.removeMember`); socket vẫn giữ kết nối. */
+  BOARD_MEMBER_REMOVED: 'board.member-removed',
 } as const;
 /** Alias ngắn; cùng object với NOTIFICATION_SOCKET_EVENTS. */
 export const SOCKET_EVENTS = NOTIFICATION_SOCKET_EVENTS;
@@ -36,6 +39,9 @@ export interface NotificationServerToClientEvents {
   ) => void;
   [NOTIFICATION_SOCKET_EVENTS.SESSION]: (
     payload: NotificationSessionEvent
+  ) => void;
+  [NOTIFICATION_SOCKET_EVENTS.BOARD_MEMBER_REMOVED]: (
+    payload: BoardMemberRemovedEvent
   ) => void;
 }
 

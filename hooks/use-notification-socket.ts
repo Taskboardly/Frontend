@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { resetUser, selectCurrentUser } from '@/redux/user/userSlice';
+import { clearActiveBoardIfMatch } from '@/redux/activeBoard/activeBoardSlice';
 import { refreshAccessToken } from '@/utils/authorizeAxios';
 import {
   getNotificationSocket,
@@ -21,6 +22,7 @@ import {
 } from '@/hooks/use-notification';
 import { NotificationSessionReason } from '@/config/enum';
 import type {
+  BoardMemberRemovedEvent,
   Notification,
   NotificationSessionEvent,
   UnreadCountResponse,
@@ -30,6 +32,39 @@ import type {
 const MAX_AUTH_REFRESH_ATTEMPTS = 2;
 /** SERVER_ERROR / TOO_MANY_CONNECTIONS: thử lại đúng 1 lần sau khoảng này (README 4.6). */
 const RETRY_AFTER_SERVER_ERROR_MS = 7000;
+/** Trang báo mất quyền (app/403); cùng đích với interceptor 403 NOT_BOARD_MEMBER của axios. */
+export const FORBIDDEN_PATH = '/403';
+/** Cache danh sách dự án của Dashboard / sidebar (use-dashboard, use-current-project). */
+const DASHBOARD_BOARDS_QUERY_KEY = ['dashboard-boards'] as const;
+
+/** boardId trong path trang `/project/{id}[/...]`; undefined ở trang khác. */
+export const boardIdFromPath = (pathname: string): string | undefined =>
+  pathname.match(/^\/project\/(\d+)(?:\/|$)/)?.[1];
+
+export interface BoardMemberRemovedDeps {
+  queryClient: QueryClient;
+  dispatch: (action: ReturnType<typeof clearActiveBoardIfMatch>) => unknown;
+  location: Pick<Location, 'pathname' | 'replace'>;
+}
+
+/**
+ * Xử lý `board.member-removed` (tách khỏi hook để test): đang đứng trong chính
+ * board bị gỡ → sang thẳng /403 (replace: Back không quay lại board lỗi), không
+ * cần chờ request API kế tiếp trả 403. Ở trang khác → bỏ board khỏi cache danh
+ * sách dự án và Redux activeBoard để Dashboard/sidebar không còn hiện board đó.
+ */
+export const applyBoardMemberRemoved = (
+  { boardId }: BoardMemberRemovedEvent,
+  { queryClient, dispatch, location }: BoardMemberRemovedDeps
+): 'redirected' | 'invalidated' => {
+  if (boardIdFromPath(location.pathname) === String(boardId)) {
+    location.replace(FORBIDDEN_PATH);
+    return 'redirected';
+  }
+  void queryClient.invalidateQueries({ queryKey: DASHBOARD_BOARDS_QUERY_KEY });
+  dispatch(clearActiveBoardIfMatch(boardId));
+  return 'invalidated';
+};
 
 export const useNotificationSocket = () => {
   const queryClient = useQueryClient(); // instance module-level của client-provider → ổn định
@@ -155,11 +190,21 @@ export const useNotificationSocket = () => {
       // PASSWORD_CHANGED: không reconnect (README 4.6); tab đổi mật khẩu sẽ nối lại khi reload
     };
 
+    const handleBoardMemberRemoved = (payload: BoardMemberRemovedEvent) => {
+      // socket vẫn giữ kết nối: user còn đăng nhập, chỉ mất quyền trên một board
+      applyBoardMemberRemoved(payload, {
+        queryClient,
+        dispatch,
+        location: window.location,
+      });
+    };
+
     socket.on('connect', handleConnect);
     socket.on('connect_error', handleConnectError);
     socket.on(SOCKET_EVENTS.NEW, handleNew);
     socket.on(SOCKET_EVENTS.UNREAD_COUNT, handleUnreadCount);
     socket.on(SOCKET_EVENTS.SESSION, handleSession);
+    socket.on(SOCKET_EVENTS.BOARD_MEMBER_REMOVED, handleBoardMemberRemoved);
     socket.connect();
 
     return () => {
@@ -169,6 +214,7 @@ export const useNotificationSocket = () => {
       socket.off(SOCKET_EVENTS.NEW, handleNew);
       socket.off(SOCKET_EVENTS.UNREAD_COUNT, handleUnreadCount);
       socket.off(SOCKET_EVENTS.SESSION, handleSession);
+      socket.off(SOCKET_EVENTS.BOARD_MEMBER_REMOVED, handleBoardMemberRemoved);
       socket.disconnect();
     };
   }, [userId, queryClient, dispatch]);

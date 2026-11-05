@@ -41,6 +41,12 @@ export const activeBoardSlice = createSlice({
     updateCurrentActiveBoard: (state, action: PayloadAction<Board>) => {
       state.currentActiveBoard = action.payload;
     },
+    /** Bị gỡ khỏi board (socket board.member-removed): bỏ board đang active nếu đúng board đó. */
+    clearActiveBoardIfMatch: (state, action: PayloadAction<EntityId>) => {
+      if (state.currentActiveBoard?.id === action.payload) {
+        state.currentActiveBoard = null;
+      }
+    },
   },
   extraReducers: (builder: ActionReducerMapBuilder<ActiveBoardState>) => {
     builder.addCase(
@@ -61,7 +67,8 @@ export const activeBoardSlice = createSlice({
 });
 
 // Action exports
-export const { updateCurrentActiveBoard } = activeBoardSlice.actions;
+export const { updateCurrentActiveBoard, clearActiveBoardIfMatch } =
+  activeBoardSlice.actions;
 
 // Selector with proper RootState typing
 export const selectCurrentActiveBoard = (state: {
