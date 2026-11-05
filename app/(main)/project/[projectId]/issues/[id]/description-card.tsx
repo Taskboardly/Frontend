@@ -12,6 +12,7 @@ import {
   MARKDOWN_REMARK_PLUGINS,
 } from '@/constant/markdown';
 import { PRIORITY } from '@/config/enum';
+import { MENTION_MARKDOWN_COMPONENTS } from '@/components/shared/mention/MentionText';
 import { Group } from '@/components/ui/surface';
 import { ColorTag } from '@/components/ui/tag';
 import { UserAvatar } from '@/components/ui/user-avatar';
@@ -540,7 +541,10 @@ export const DescriptionCard: React.FC<DescriptionCardProps> = ({
             'px-4 py-3.5 text-[14.5px] leading-[1.6] text-ink-2'
           )}
         >
-          <ReactMarkdown remarkPlugins={MARKDOWN_REMARK_PLUGINS}>
+          <ReactMarkdown
+            remarkPlugins={MARKDOWN_REMARK_PLUGINS}
+            components={MENTION_MARKDOWN_COMPONENTS}
+          >
             {card.description}
           </ReactMarkdown>
         </div>

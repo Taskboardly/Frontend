@@ -148,4 +148,22 @@ describe('mention labels (@[Tên] in the editor ⇄ @userCode in the DB)', () =>
     const stored = 'hi @U-000024, xem giúp @U-000001';
     expect(toMentionCodes(toMentionLabels(stored, all), all)).toBe(stored);
   });
+
+  it('toMentionCodes pads a label glued to text so the backend still parses it', () => {
+    const sent = toMentionCodes(
+      '- List item@[Hiếu Nguyễn] làm, @[Admin]abc, x.@[Admin]',
+      all
+    );
+    expect(sent).toBe('- List item @U-000024 làm, @U-000001 abc, x. @U-000001');
+    expect(parseMentions(sent)).toEqual(['U-000024', 'U-000001']);
+  });
+
+  it('toMentionLabels also turns legacy glued member codes into labels, fixed on save', () => {
+    const legacy = 'List item@U-000024 làm, x@U-000099';
+    const editing = toMentionLabels(legacy, all);
+    expect(editing).toBe('List item@[Hiếu Nguyễn] làm, x@U-000099');
+    expect(toMentionCodes(editing, all)).toBe(
+      'List item @U-000024 làm, x@U-000099'
+    );
+  });
 });

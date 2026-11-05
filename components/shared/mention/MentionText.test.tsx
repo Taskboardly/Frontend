@@ -2,8 +2,14 @@ import { describe, expect, it } from 'vitest';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Element } from 'hast';
+import ReactMarkdown from 'react-markdown';
 
-import { MentionMembersContext, MentionText } from './MentionText';
+import { MARKDOWN_REMARK_PLUGINS } from '@/constant/markdown';
+import {
+  MENTION_MARKDOWN_COMPONENTS,
+  MentionMembersContext,
+  MentionText,
+} from './MentionText';
 
 const node = (userCode?: string): Element => ({
   type: 'element',
@@ -53,6 +59,53 @@ describe('MentionText', () => {
     expect(render(undefined, 'U-000001')).toBe(
       '<span class="mention">plain</span>'
     );
+  });
+
+  it('shows the name for a code glued to text, but leaves unknown glued codes as plain text', () => {
+    const renderLoose = (userCode: string) =>
+      renderToStaticMarkup(
+        <MentionMembersContext.Provider
+          value={{
+            members: new Map([['U-000001', 'Admin']]),
+            selfUserCode: null,
+          }}
+        >
+          <MentionText
+            node={{
+              ...node(userCode),
+              properties: { dataMention: userCode, dataMentionLoose: true },
+            }}
+            className="mention"
+          >
+            {`@${userCode}`}
+          </MentionText>
+        </MentionMembersContext.Provider>
+      );
+    expect(renderLoose('U-000001')).toContain('>@Admin<');
+    expect(renderLoose('foo')).toBe('@foo');
+  });
+
+  it('renders names through the real markdown pipeline without touching emails', () => {
+    const html = renderToStaticMarkup(
+      <MentionMembersContext.Provider
+        value={{
+          members: new Map([['U-000001', 'Admin']]),
+          selfUserCode: null,
+        }}
+      >
+        <ReactMarkdown
+          remarkPlugins={MARKDOWN_REMARK_PLUGINS}
+          components={MENTION_MARKDOWN_COMPONENTS}
+        >
+          {'- List item@U-000001 và @U-000001, x@U-000009, mail a@b.com'}
+        </ReactMarkdown>
+      </MentionMembersContext.Provider>
+    );
+    expect(html).not.toContain('>@U-000001<');
+    expect(html.match(/>@Admin</g)).toHaveLength(2);
+    expect(html).toContain('x@U-000009');
+    expect(html).not.toContain('data-mention="U-000009"');
+    expect(html).toContain('href="mailto:a@b.com"');
   });
 });
 
