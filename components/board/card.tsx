@@ -20,6 +20,7 @@ import { useCardQuickUpdate } from '@/hooks/use-card-quick-update';
 import { isOverdue } from '@/utils/due-date';
 import { cn } from '@/lib/utils';
 import { AssigneePicker } from './assignee-picker';
+import { useCardDetailModal } from './card-detail-modal';
 import { DueDatePicker } from './due-date-picker';
 
 interface CardProps {
@@ -199,6 +200,7 @@ const INTERACTIVE_SELECTOR =
 
 function CardBase({ card }: CardProps) {
   const router = useRouter();
+  const detailModal = useCardDetailModal();
   const {
     attributes,
     listeners,
@@ -218,9 +220,10 @@ function CardBase({ card }: CardProps) {
     willChange: 'transform',
   };
 
-  // Mở chi tiết issue (inspector cạnh danh sách) khi bấm thẻ mà không kéo
+  // Mở chi tiết issue trong modal ngay trên board khi bấm thẻ mà không kéo
   // (sensor chỉ bắt đầu kéo sau khi di chuyển 10px) và không bấm vào picker/nút bên trong.
   // Enter trên thẻ đang focus cũng mở (board không dùng KeyboardSensor nên phím này còn trống).
+  // Không có provider modal (render lẻ) thì về trang chi tiết như trước.
   const openDetail = useCallback(
     (
       event: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>
@@ -229,9 +232,10 @@ function CardBase({ card }: CardProps) {
       const target = event.target as HTMLElement | null;
       if (target?.closest(INTERACTIVE_SELECTOR)) return;
       if ('key' in event && event.key !== 'Enter') return;
-      router.push(`/project/${card.boardId}/issues/${card.id}`);
+      if (detailModal) detailModal.open(card.id);
+      else router.push(`/project/${card.boardId}/issues/${card.id}`);
     },
-    [card.boardId, card.id, isDragging, router]
+    [card.boardId, card.id, detailModal, isDragging, router]
   );
 
   return (

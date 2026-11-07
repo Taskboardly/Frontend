@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useState, Suspense } from 'react';
+import { useCallback, useEffect, useMemo, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useDispatch, useSelector, useStore } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { Plus } from 'lucide-react';
 import { BoardContent } from '@/components/board/board-content';
 import { BoardSkeleton } from '@/components/board/board-skeleton';
+import { CardDetailModalProvider } from '@/components/board/card-detail-modal';
 import type { BoardFilterValue } from '@/components/board/board-filters';
 import { Pane } from '@/components/layout/pane';
 import { IssueViewSwitcher } from '@/components/issues/issue-view-switcher';
@@ -79,9 +80,9 @@ function BoardPageContent() {
     return nextParams;
   }, [filters.issueTypeId, filters.assigneeUserId]);
 
-  // Refetch the board whenever the board or filters change so the BE returns
-  // the already-filtered cards instead of filtering on the client.
-  useEffect(() => {
+  // Fetch the board with the current filters so the BE returns the
+  // already-filtered cards instead of filtering on the client.
+  const refreshBoard = useCallback(() => {
     if (!boardId) return;
 
     const hasActiveFilter = Object.keys(boardDetailParams).length > 0;
@@ -100,6 +101,11 @@ function BoardPageContent() {
         .catch(() => {});
     }
   }, [dispatch, boardId, boardDetailParams]);
+
+  // Refetch whenever the board or filters change.
+  useEffect(() => {
+    refreshBoard();
+  }, [refreshBoard]);
 
   if (!board) {
     return <BoardSkeleton />;
@@ -191,16 +197,21 @@ function BoardPageContent() {
     );
   };
 
+  // Bấm thẻ → modal chi tiết (IssueDetail) ngay trên board. Sửa trong modal
+  // (trạng thái, người phụ trách, tiêu đề, xoá…) đi qua react-query, còn board
+  // nằm trong Redux, nên đóng modal thì tải lại board để cột/thẻ khớp.
   return (
-    <BoardContent
-      board={board}
-      filters={filters}
-      onFiltersChange={setFilters}
-      totalCards={totalCards}
-      moveColumns={moveColumns}
-      moveCardInTheSameColumn={moveCardInTheSameColumn}
-      moveCardToDifferentColumn={moveCardToDifferentColumn}
-    />
+    <CardDetailModalProvider boardId={board.id} onClose={refreshBoard}>
+      <BoardContent
+        board={board}
+        filters={filters}
+        onFiltersChange={setFilters}
+        totalCards={totalCards}
+        moveColumns={moveColumns}
+        moveCardInTheSameColumn={moveCardInTheSameColumn}
+        moveCardToDifferentColumn={moveCardToDifferentColumn}
+      />
+    </CardDetailModalProvider>
   );
 }
 
