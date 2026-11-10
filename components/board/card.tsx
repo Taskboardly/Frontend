@@ -213,11 +213,15 @@ function CardBase({ card }: CardProps) {
     data: card,
   });
 
+  // Chỉ gợi ý lớp GPU riêng khi dnd-kit đang dịch chuyển phần tử. Gắn
+  // will-change thường trực khiến Chrome vẽ chữ trong lớp riêng bằng khử răng
+  // cưa xám (mất ClearType trên Windows) → chữ trên board trông mờ hơn phần
+  // còn lại của app.
   const dndKitCardStyles: React.CSSProperties = {
     transform: CSS.Translate.toString(transform),
     transition,
     opacity: isDragging ? 0.4 : undefined,
-    willChange: 'transform',
+    willChange: transform ? 'transform' : undefined,
   };
 
   // Mở chi tiết issue trong modal ngay trên board khi bấm thẻ mà không kéo

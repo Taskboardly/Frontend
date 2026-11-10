@@ -97,3 +97,12 @@ describe('Column drag handle by board role', () => {
     expect(html).toMatch(/<article[^>]*aria-roledescription="sortable"/);
   });
 });
+
+describe('Column and card layering when idle', () => {
+  it('does not promote an idle column or card to its own compositor layer', () => {
+    // will-change thường trực làm Chrome bỏ ClearType cho chữ trong lớp → mờ.
+    const html = render('ADMIN');
+
+    expect(html).not.toContain('will-change');
+  });
+});
