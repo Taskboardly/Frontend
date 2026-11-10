@@ -18,6 +18,7 @@ import { LoadingBarProvider } from './providers/LoadingBarProvider';
 import { AiAssistantProvider } from './ai-assistant/ai-assistant-provider';
 import { DocumentTitle } from './document-title';
 import { NotificationSocketBridge } from './shared/notifications/NotificationSocketBridge';
+import { FaviconBadge } from './shared/notifications/FaviconBadge';
 
 export default function ClientProviders({
   children,
@@ -29,6 +30,7 @@ export default function ClientProviders({
         <QueryClientProvider client={queryClient}>
           <LoadingBarProvider>
             <NotificationSocketBridge />
+            <FaviconBadge />
             <AiAssistantProvider>
               <DocumentTitle />
               <AppShell>{children}</AppShell>
