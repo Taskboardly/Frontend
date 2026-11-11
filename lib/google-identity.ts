@@ -1,70 +1,68 @@
 /**
- * Google Identity Services (GIS): script https://accounts.google.com/gsi/client
- * vẽ nút "Đăng nhập bằng Google" và trả về ID token (credential) để gửi BE.
+ * Google Identity Services (GIS), script https://accounts.google.com/gsi/client.
+ * Dùng mô hình token (`google.accounts.oauth2.initTokenClient`): nút do app tự vẽ,
+ * bấm vào mở popup chọn tài khoản của Google rồi trả về access token để gửi BE.
+ * Không dùng `renderButton` vì nút đó tự cá nhân hoá thành "Tiếp tục với tên
+ * người dùng" theo phiên Google của trình duyệt, kể cả sau khi đã đăng xuất app.
  * Khai báo kiểu tối thiểu ở đây thay vì cài @types/google.accounts.
  */
 
-export interface GoogleCredentialResponse {
-  /** Google ID token (JWT) – gửi lên POST /auth/google. */
-  credential: string;
-  select_by?: string;
+export interface GoogleTokenResponse {
+  /** Access token – gửi lên POST /auth/google. */
+  access_token?: string;
+  expires_in?: number;
+  scope?: string;
+  /** Có khi người dùng từ chối cấp quyền hoặc Google báo lỗi. */
+  error?: string;
+  error_description?: string;
 }
 
-export interface GoogleIdConfiguration {
+export interface GoogleTokenClientError {
+  /** `popup_closed` khi người dùng đóng popup, `popup_failed_to_open` khi bị chặn. */
+  type: 'popup_closed' | 'popup_failed_to_open' | 'unknown';
+  message?: string;
+}
+
+export interface GoogleTokenClientConfig {
   client_id: string;
-  callback: (response: GoogleCredentialResponse) => void;
-  ux_mode?: 'popup' | 'redirect';
-  auto_select?: boolean;
-  cancel_on_tap_outside?: boolean;
-  itp_support?: boolean;
+  scope: string;
+  /** `select_account` luôn hiện màn chọn tài khoản, không tự lấy tài khoản cũ. */
+  prompt?: '' | 'none' | 'consent' | 'select_account';
+  callback: (response: GoogleTokenResponse) => void;
+  error_callback?: (error: GoogleTokenClientError) => void;
 }
 
-export type GsiButtonText =
-  | 'signin_with'
-  | 'signup_with'
-  | 'continue_with'
-  | 'signin';
-
-export interface GsiButtonConfiguration {
-  type?: 'standard' | 'icon';
-  theme?: 'outline' | 'filled_blue' | 'filled_black';
-  size?: 'large' | 'medium' | 'small';
-  text?: GsiButtonText;
-  shape?: 'rectangular' | 'pill' | 'circle' | 'square';
-  logo_alignment?: 'left' | 'center';
-  /** px, Google giới hạn tối đa 400. */
-  width?: number;
-  locale?: string;
+export interface GoogleTokenClient {
+  requestAccessToken: (
+    overrides?: Partial<Pick<GoogleTokenClientConfig, 'prompt'>>
+  ) => void;
 }
 
-export interface GoogleAccountsId {
-  initialize: (config: GoogleIdConfiguration) => void;
-  renderButton: (parent: HTMLElement, options: GsiButtonConfiguration) => void;
-  prompt: () => void;
-  cancel: () => void;
-  disableAutoSelect: () => void;
+export interface GoogleAccountsOauth2 {
+  initTokenClient: (config: GoogleTokenClientConfig) => GoogleTokenClient;
 }
 
 declare global {
   interface Window {
-    google?: { accounts?: { id?: GoogleAccountsId } };
+    google?: { accounts?: { oauth2?: GoogleAccountsOauth2 } };
   }
 }
 
 export const GSI_SCRIPT_SRC = 'https://accounts.google.com/gsi/client';
 
-/** Chiều rộng tối đa Google cho phép với nút GIS. */
-export const GSI_BUTTON_MAX_WIDTH = 400;
+/** Đủ để BE lấy sub, email (kèm email_verified), tên và ảnh đại diện. */
+export const GOOGLE_SIGN_IN_SCOPE = 'openid email profile';
 
-let loader: Promise<GoogleAccountsId> | null = null;
+let loader: Promise<GoogleAccountsOauth2> | null = null;
 
-const readGsi = (): GoogleAccountsId | undefined => window.google?.accounts?.id;
+const readGsi = (): GoogleAccountsOauth2 | undefined =>
+  window.google?.accounts?.oauth2;
 
 /**
  * Tải script GIS đúng một lần (dùng chung cho mọi nút trên trang). Tải lỗi thì
  * bỏ promise đã cache để lần gọi sau thử lại.
  */
-export function loadGoogleIdentity(): Promise<GoogleAccountsId> {
+export function loadGoogleIdentity(): Promise<GoogleAccountsOauth2> {
   if (typeof window === 'undefined') {
     return Promise.reject(
       new Error('Google Identity Services chỉ chạy trên trình duyệt')
@@ -75,7 +73,7 @@ export function loadGoogleIdentity(): Promise<GoogleAccountsId> {
   if (ready) return Promise.resolve(ready);
 
   if (!loader) {
-    loader = new Promise<GoogleAccountsId>((resolve, reject) => {
+    loader = new Promise<GoogleAccountsOauth2>((resolve, reject) => {
       let script = document.querySelector<HTMLScriptElement>(
         `script[src="${GSI_SCRIPT_SRC}"]`
       );

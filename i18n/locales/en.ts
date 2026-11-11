@@ -1031,6 +1031,8 @@ const en = {
       goToRegister: 'Sign up again',
     },
     google: {
+      continueButton: 'Continue with Google',
+      signUpButton: 'Sign up with Google',
       dividerLogin: 'or sign in with email',
       dividerRegister: 'or sign up with email',
       pending:

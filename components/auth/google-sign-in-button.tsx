@@ -3,22 +3,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import config from '@/config';
-import { useTheme } from '@/components/providers/theme-provider';
+import { Button } from '@/components/ui/button';
 import {
-  GSI_BUTTON_MAX_WIDTH,
+  GOOGLE_SIGN_IN_SCOPE,
   loadGoogleIdentity,
-  type GsiButtonText,
+  type GoogleTokenClient,
 } from '@/lib/google-identity';
-import { cn } from '@/lib/utils';
 
 type Status = 'loading' | 'ready' | 'error';
 
 interface GoogleSignInButtonProps {
-  /** Nhãn do Google vẽ: "Đăng nhập bằng Google" / "Đăng ký bằng Google" / "Tiếp tục với Google". */
-  text: GsiButtonText;
-  /** Nhận Google ID token sau khi người dùng chọn tài khoản. */
-  onCredential: (idToken: string) => void | Promise<void>;
-  /** Đang gọi API: làm mờ và chặn bấm (nút GIS không có prop disabled). */
+  /** `continue`: "Tiếp tục với Google" (đăng nhập) · `signup`: "Đăng ký bằng Google". */
+  intent: 'continue' | 'signup';
+  /** Nhận Google access token sau khi người dùng chọn tài khoản trong popup. */
+  onAccessToken: (accessToken: string) => void | Promise<void>;
+  /** Đang gọi API: khoá nút. */
   busy?: boolean;
 }
 
@@ -26,70 +25,75 @@ interface GoogleSignInButtonProps {
 export const isGoogleSignInEnabled = (): boolean =>
   Boolean(config.googleClientId?.trim());
 
+/** Logo "G" nhiều màu theo hướng dẫn thương hiệu của Google. */
+function GoogleLogo() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      <path
+        fill="#EA4335"
+        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+      />
+      <path
+        fill="#4285F4"
+        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+      />
+      <path
+        fill="#34A853"
+        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+      />
+    </svg>
+  );
+}
+
 /**
- * Nút "Đăng nhập bằng Google" (Google Identity Services). Google vẽ nút trong
- * iframe nên không style được bằng Tailwind: chỉ chọn theme theo chế độ sáng/tối,
- * đo chiều rộng khung để nút rộng bằng ô nhập, và giữ chỗ 44px trong lúc tải.
+ * Nút Google do app tự vẽ (không dùng nút GIS `renderButton`, vì nút đó tự hiện
+ * "Tiếp tục với <tên>" theo phiên Google của trình duyệt kể cả khi đã đăng xuất).
+ * Script GIS được tải sẵn khi mount để lúc bấm gọi `requestAccessToken` ngay trong
+ * thao tác của người dùng, không bị trình duyệt chặn popup.
  */
 export function GoogleSignInButton({
-  text,
-  onCredential,
+  intent,
+  onAccessToken,
   busy = false,
 }: GoogleSignInButtonProps) {
-  const { t, i18n } = useTranslation();
-  const { resolved } = useTheme();
+  const { t } = useTranslation();
   const clientId = config.googleClientId?.trim() ?? '';
-  const containerRef = useRef<HTMLDivElement>(null);
-  const onCredentialRef = useRef(onCredential);
-  const [width, setWidth] = useState(0);
+  const tokenClientRef = useRef<GoogleTokenClient | null>(null);
+  const onAccessTokenRef = useRef(onAccessToken);
   const [status, setStatus] = useState<Status>('loading');
+  const [awaitingGoogle, setAwaitingGoogle] = useState(false);
 
   // Callback của GIS được đăng ký một lần; luôn gọi phiên bản mới nhất.
   useEffect(() => {
-    onCredentialRef.current = onCredential;
-  }, [onCredential]);
-
-  // GIS cần width cố định (px, tối đa 400): đo khung chứa, đo lại khi đổi kích thước.
-  useEffect(() => {
-    const element = containerRef.current;
-    if (!element) return;
-
-    const observer = new ResizeObserver(entries => {
-      const next = Math.floor(entries[0]?.contentRect.width ?? 0);
-      if (next > 0) setWidth(Math.min(next, GSI_BUTTON_MAX_WIDTH));
-    });
-    observer.observe(element);
-
-    return () => observer.disconnect();
-  }, []);
+    onAccessTokenRef.current = onAccessToken;
+  }, [onAccessToken]);
 
   useEffect(() => {
-    if (!clientId || width === 0) return;
+    if (!clientId) return;
     let cancelled = false;
 
     loadGoogleIdentity()
-      .then(gsi => {
-        const element = containerRef.current;
-        if (cancelled || !element) return;
+      .then(oauth2 => {
+        if (cancelled) return;
 
-        gsi.initialize({
+        tokenClientRef.current = oauth2.initTokenClient({
           client_id: clientId,
+          scope: GOOGLE_SIGN_IN_SCOPE,
+          prompt: 'select_account',
           callback: response => {
-            void onCredentialRef.current(response.credential);
+            setAwaitingGoogle(false);
+            // Người dùng từ chối quyền hoặc Google báo lỗi: không có token, im lặng.
+            if (response.error || !response.access_token) return;
+            void onAccessTokenRef.current(response.access_token);
           },
-          ux_mode: 'popup',
-          itp_support: true,
-        });
-        element.replaceChildren();
-        gsi.renderButton(element, {
-          type: 'standard',
-          theme: resolved === 'dark' ? 'filled_black' : 'outline',
-          size: 'large',
-          text,
-          shape: 'rectangular',
-          logo_alignment: 'center',
-          width,
-          locale: i18n.language,
+          error_callback: () => {
+            // Đóng popup hoặc popup bị chặn: trả nút về trạng thái bấm được.
+            setAwaitingGoogle(false);
+          },
         });
         setStatus('ready');
       })
@@ -100,31 +104,35 @@ export function GoogleSignInButton({
     return () => {
       cancelled = true;
     };
-  }, [clientId, width, resolved, text, i18n.language]);
+  }, [clientId]);
 
   if (!clientId) return null;
 
+  const handleClick = () => {
+    const tokenClient = tokenClientRef.current;
+    if (!tokenClient) return;
+    setAwaitingGoogle(true);
+    tokenClient.requestAccessToken();
+  };
+
+  const disabled = status !== 'ready' || busy || awaitingGoogle;
+
   return (
     <div className="flex flex-col gap-1.5">
-      <div
-        className="relative h-11 w-full"
-        aria-busy={busy || status === 'loading'}
+      <Button
+        type="button"
+        variant="outline"
+        size="lg"
+        className="w-full"
+        disabled={disabled}
+        aria-busy={busy || awaitingGoogle || status === 'loading'}
+        onClick={handleClick}
       >
-        {status === 'loading' && (
-          <div
-            aria-hidden="true"
-            className="skel absolute inset-0 rounded-[10px]"
-          />
-        )}
-        <div
-          ref={containerRef}
-          className={cn(
-            'flex h-full w-full items-center justify-center transition-opacity duration-200 ease-soft',
-            status !== 'ready' && 'invisible',
-            busy && 'pointer-events-none opacity-50'
-          )}
-        />
-      </div>
+        <GoogleLogo />
+        {intent === 'signup'
+          ? t('auth.google.signUpButton')
+          : t('auth.google.continueButton')}
+      </Button>
       {status === 'error' && (
         <p
           role="alert"

@@ -1025,6 +1025,8 @@ const vi = {
       goToRegister: 'Đăng ký lại',
     },
     google: {
+      continueButton: 'Tiếp tục với Google',
+      signUpButton: 'Đăng ký bằng Google',
       dividerLogin: 'hoặc đăng nhập bằng email',
       dividerRegister: 'hoặc đăng ký bằng email',
       pending:
