@@ -13,7 +13,7 @@ interface UseGoogleAuthOptions {
 }
 
 /**
- * Nhận Google ID token từ nút GIS, gọi BE rồi điều hướng:
+ * Nhận Google access token từ nút Google, gọi BE rồi điều hướng:
  * - AUTHENTICATED → vào app như đăng nhập thường.
  * - PENDING_VERIFICATION → BE đã gửi mail xác minh, đưa về /login kèm `registeredEmail`
  *   như vừa đăng ký; mở liên kết trong mail là vào thẳng dashboard, không cần đăng nhập lại.
@@ -25,10 +25,12 @@ export function useGoogleAuth({ redirect }: UseGoogleAuthOptions = {}) {
   const [isPending, setPending] = useState(false);
 
   const signInWithGoogle = useCallback(
-    async (idToken: string) => {
+    async (accessToken: string) => {
       setPending(true);
       try {
-        const result = await dispatch(loginWithGoogleAPI({ idToken })).unwrap();
+        const result = await dispatch(
+          loginWithGoogleAPI({ accessToken })
+        ).unwrap();
 
         if (result.status === GoogleAuthStatus.AUTHENTICATED) {
           toastHelpers.success({

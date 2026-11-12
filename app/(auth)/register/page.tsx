@@ -171,8 +171,8 @@ function RegisterForm() {
       {googleEnabled && (
         <div className="mt-6 flex flex-col gap-4">
           <GoogleSignInButton
-            text="signup_with"
-            onCredential={signInWithGoogle}
+            intent="signup"
+            onAccessToken={signInWithGoogle}
             busy={isBusy}
           />
           <AuthDivider label={t('auth.google.dividerRegister')} />

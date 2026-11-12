@@ -162,8 +162,8 @@ function LoginForm() {
       {googleEnabled && (
         <div className="mt-[26px] flex flex-col gap-4">
           <GoogleSignInButton
-            text="continue_with"
-            onCredential={signInWithGoogle}
+            intent="continue"
+            onAccessToken={signInWithGoogle}
             busy={isBusy}
           />
           <AuthDivider label={t('auth.google.dividerLogin')} />

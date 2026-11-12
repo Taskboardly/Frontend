@@ -287,10 +287,16 @@ export interface LoginUserResponse {
   refreshToken?: string;
 }
 
-export interface GoogleLoginRequest {
-  /** Google ID token (credential) do Google Identity Services trả về trên trình duyệt. */
-  idToken: string;
-}
+/** Gửi một trong hai: web dùng `accessToken` (nút tự vẽ, luồng token của GIS). */
+export type GoogleLoginRequest =
+  | {
+      /** Google ID token (credential) của nút GIS / app mobile. */
+      idToken: string;
+    }
+  | {
+      /** Google access token (scope openid email profile) từ `initTokenClient`. */
+      accessToken: string;
+    };
 
 /**
  * Kết quả POST /auth/google, phân biệt theo `status`:
