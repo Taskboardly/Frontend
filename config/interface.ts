@@ -152,7 +152,6 @@ export interface IssueType {
 export interface CreateIssueTypeRequest {
   name: string;
   statusColor: string;
-  boardId?: EntityId;
 }
 
 export interface Version {

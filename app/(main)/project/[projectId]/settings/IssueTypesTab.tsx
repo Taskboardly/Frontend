@@ -68,8 +68,8 @@ export const IssueTypesTab: React.FC<{ boardId: EntityId }> = ({ boardId }) => {
   const handleSubmitIssueType = async (data: CreateIssueTypeFormData) => {
     try {
       const statusColor = COLOR_KEY_TO_STATUS[data.selectedColorKey];
+      // boardId đã nằm trên URL; gửi kèm trong body thì BE (forbidNonWhitelisted) trả 400.
       await createNewIssueType({
-        boardId,
         name: data.name.trim(),
         statusColor,
       });
