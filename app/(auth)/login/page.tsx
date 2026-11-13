@@ -1,10 +1,9 @@
 'use client';
 
 import { Suspense, useEffect } from 'react';
-import type React from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/auth/password-input';
@@ -23,76 +22,21 @@ import { useAppDispatch } from '@/redux/hooks';
 import { loginUserAPI } from '@/redux/user/userSlice';
 import { getSafeRedirectPath } from '@/lib/url';
 import { cn } from '@/lib/utils';
-
-// Ô nhập 16px để Safari trên iPad/iPhone không tự phóng to khi focus.
-const INPUT_CLASS = 'h-11 px-3.5 text-base';
-
-const describedBy = (id: string, error?: string) =>
-  error ? `${id}-error` : undefined;
-
-/** Nhãn ở trên, ô nhập, lỗi (đỏ) ngay dưới ô. */
-function AuthField({
-  id,
-  label,
-  error,
-  children,
-}: {
-  id: string;
-  label: string;
-  error?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label
-        htmlFor={id}
-        className="text-[13px] leading-tight font-semibold text-ink-2"
-      >
-        {label}
-      </label>
-      {children}
-      {error && (
-        <p
-          id={`${id}-error`}
-          className="text-[12.5px] leading-snug font-medium text-danger"
-        >
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-/** Thông báo trạng thái ngắn phía trên form (vừa xác minh / vừa đăng ký). */
-function Notice({
-  tone = 'neutral',
-  children,
-}: {
-  tone?: 'neutral' | 'accent';
-  children: React.ReactNode;
-}) {
-  return (
-    <p
-      role="status"
-      className={cn(
-        'mt-5 rounded-xl px-3.5 py-2.5 text-[13px] leading-normal break-words',
-        tone === 'accent'
-          ? 'bg-accent-soft text-accent-text'
-          : 'bg-fill text-ink-2'
-      )}
-    >
-      {children}
-    </p>
-  );
-}
+import {
+  AUTH_INPUT_CLASS,
+  AuthField,
+  AuthNotice,
+  describedBy,
+} from '@/components/auth/auth-field';
 
 function LoginForm() {
   const { t } = useTranslation();
   const searchParams = useSearchParams();
   const registeredEmail = searchParams.get('registeredEmail');
   const verifiedEmail = searchParams.get('verifiedEmail');
+  const resetEmail = searchParams.get('resetEmail');
   const redirect = searchParams.get('redirect');
-  const prefilledEmail = verifiedEmail || registeredEmail || '';
+  const prefilledEmail = resetEmail || verifiedEmail || registeredEmail || '';
 
   const dispatch = useAppDispatch();
   const router = useRouter();
@@ -106,6 +50,7 @@ function LoginForm() {
     register,
     handleSubmit,
     setFocus,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<LoginUserRequest>({
     defaultValues: {
@@ -134,6 +79,12 @@ function LoginForm() {
     ? `/register?redirect=${encodeURIComponent(redirect)}`
     : '/register';
 
+  // Mang email đang gõ sang trang quên mật khẩu để khỏi nhập lại.
+  const typedEmail = useWatch({ control, name: 'email' })?.trim();
+  const forgotHref = typedEmail
+    ? `/forgot-password?email=${encodeURIComponent(typedEmail)}`
+    : '/forgot-password';
+
   const emailError = errors.email?.message;
   const passwordError = errors.password?.message;
   const isBusy = isSubmitting || isGooglePending;
@@ -147,16 +98,22 @@ function LoginForm() {
         {t('auth.login.subtitle')}
       </p>
 
+      {resetEmail && (
+        <AuthNotice tone="accent">
+          {t('auth.login.resetEmail', { email: resetEmail })}
+        </AuthNotice>
+      )}
+
       {verifiedEmail && (
-        <Notice tone="accent">
+        <AuthNotice tone="accent">
           {t('auth.login.verifiedEmail', { email: verifiedEmail })}
-        </Notice>
+        </AuthNotice>
       )}
 
       {registeredEmail && (
-        <Notice>
+        <AuthNotice>
           {t('auth.login.registeredEmail', { email: registeredEmail })}
-        </Notice>
+        </AuthNotice>
       )}
 
       {googleEnabled && (
@@ -191,7 +148,7 @@ function LoginForm() {
             autoCapitalize="none"
             spellCheck={false}
             placeholder={t('auth.fields.emailPlaceholder')}
-            className={INPUT_CLASS}
+            className={AUTH_INPUT_CLASS}
             error={emailError}
             notShowErrorMessage
             aria-describedby={describedBy('login-email', emailError)}
@@ -208,13 +165,21 @@ function LoginForm() {
         <AuthField
           id="login-password"
           label={t('auth.fields.password')}
+          action={
+            <Link
+              href={forgotHref}
+              className="-my-1.5 py-1.5 text-[13px] leading-tight font-semibold text-accent transition-colors duration-200 ease-soft hover:text-accent-hover"
+            >
+              {t('auth.login.forgotPassword')}
+            </Link>
+          }
           error={passwordError}
         >
           <PasswordInput
             id="login-password"
             autoComplete="current-password"
             placeholder={t('auth.login.passwordPlaceholder')}
-            className={INPUT_CLASS}
+            className={AUTH_INPUT_CLASS}
             error={passwordError}
             notShowErrorMessage
             aria-describedby={describedBy('login-password', passwordError)}

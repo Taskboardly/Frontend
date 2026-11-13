@@ -152,7 +152,6 @@ export interface IssueType {
 export interface CreateIssueTypeRequest {
   name: string;
   statusColor: string;
-  boardId?: EntityId;
 }
 
 export interface Version {
@@ -258,6 +257,17 @@ export interface RegisterUserRequest {
 export interface RegisterUserResponse {
   email: string;
   id: number;
+}
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+/** Email + token lấy từ link trong mail đặt lại mật khẩu (hiệu lực 1 giờ). */
+export interface ResetPasswordRequest {
+  email: string;
+  token: string;
+  newPassword: string;
 }
 
 export interface VerifyUserRequest {

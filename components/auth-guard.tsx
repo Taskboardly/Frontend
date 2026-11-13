@@ -16,6 +16,8 @@ const PUBLIC_ROUTES = [
   '/login',
   '/register',
   '/account/verification',
+  '/forgot-password',
+  '/reset-password',
   '/invitations',
   '/privacy',
   '/terms',

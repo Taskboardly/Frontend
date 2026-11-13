@@ -1,7 +1,6 @@
 'use client';
 
 import { Suspense, useEffect } from 'react';
-import type React from 'react';
 import { useRouter } from 'next/navigation';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -18,6 +17,11 @@ import {
 import { RegisterUserRequest } from '@/config/interface';
 import { AuthService } from '@/lib/apis/auth';
 import { cn } from '@/lib/utils';
+import {
+  AUTH_INPUT_CLASS,
+  AuthField,
+  describedBy,
+} from '@/components/auth/auth-field';
 import { toastHelpers } from '@/hooks/use-toast';
 import { useGoogleAuth } from '@/hooks/use-google-auth';
 import { registerFormSchema } from '@/validation/register-form-schemas';
@@ -29,49 +33,6 @@ interface RegisterFormData extends RegisterUserRequest {
 }
 
 type FormData = z.infer<typeof registerFormSchema>;
-
-// Ô nhập 16px để Safari trên iPad/iPhone không tự phóng to khi focus.
-const INPUT_CLASS = 'h-11 px-3.5 text-base';
-
-const describedBy = (id: string, error?: string) =>
-  error ? `${id}-error` : undefined;
-
-/** Nhãn ở trên, ô nhập, lỗi (đỏ) ngay dưới ô. */
-function AuthField({
-  id,
-  label,
-  error,
-  hint,
-  children,
-}: {
-  id: string;
-  label: string;
-  error?: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label
-        htmlFor={id}
-        className="text-[13px] leading-tight font-semibold text-ink-2"
-      >
-        {label}
-      </label>
-      {children}
-      {error ? (
-        <p
-          id={`${id}-error`}
-          className="text-[12.5px] leading-snug font-medium text-danger"
-        >
-          {error}
-        </p>
-      ) : (
-        hint && <p className="text-[12.5px] leading-snug text-muted">{hint}</p>
-      )}
-    </div>
-  );
-}
 
 function RegisterForm() {
   const { t } = useTranslation();
@@ -200,7 +161,7 @@ function RegisterForm() {
             autoCapitalize="none"
             spellCheck={false}
             placeholder={t('auth.fields.emailPlaceholder')}
-            className={INPUT_CLASS}
+            className={AUTH_INPUT_CLASS}
             error={emailError}
             notShowErrorMessage
             aria-describedby={describedBy('register-email', emailError)}
@@ -221,7 +182,7 @@ function RegisterForm() {
             id="register-password"
             autoComplete="new-password"
             placeholder={t('auth.register.passwordPlaceholder')}
-            className={INPUT_CLASS}
+            className={AUTH_INPUT_CLASS}
             error={passwordError}
             notShowErrorMessage
             aria-describedby={describedBy('register-password', passwordError)}
@@ -241,7 +202,7 @@ function RegisterForm() {
             id="register-password-confirmation"
             autoComplete="new-password"
             placeholder={t('auth.register.confirmPasswordPlaceholder')}
-            className={INPUT_CLASS}
+            className={AUTH_INPUT_CLASS}
             error={confirmationError}
             notShowErrorMessage
             aria-describedby={describedBy(
