@@ -132,6 +132,8 @@ const en = {
     login: 'Login',
     register: 'Register',
     verification: 'Verify account',
+    forgotPassword: 'Forgot password',
+    resetPassword: 'Reset password',
     invitation: 'Invitation',
     privacy: 'Privacy Policy',
     terms: 'Terms of Service',
@@ -994,6 +996,9 @@ const en = {
       verifiedEmail: '{{email}} is verified. Sign in to continue.',
       registeredEmail:
         'We sent a verification link to {{email}}. Open it before signing in.',
+      resetEmail:
+        'The password for {{email}} has been updated. Sign in with your new password.',
+      forgotPassword: 'Forgot password?',
     },
     register: {
       title: 'Register',
@@ -1009,6 +1014,36 @@ const en = {
       hasAccount: 'Already have an account?',
       loginLink: 'Sign in',
       pending: 'Registering...',
+    },
+    forgot: {
+      heading: 'Reset your password',
+      subtitle:
+        'Enter the email you use for your account and we will send you a link to set a new password.',
+      submit: 'Send reset link',
+      submitting: 'Sending…',
+      sentTitle: 'Check your email',
+      sentDescription:
+        'If an account exists for {{email}}, we sent a link to reset its password. The link is valid for 1 hour.',
+      resend: 'Send the link again',
+      backToLogin: 'Back to sign in',
+      remembered: 'Remembered your password?',
+      loginLink: 'Sign in',
+    },
+    reset: {
+      heading: 'Set a new password',
+      subtitle: 'Choose a new password for {{email}}.',
+      newPassword: 'New password',
+      submit: 'Update password',
+      submitting: 'Updating…',
+      success: 'Your password has been updated.',
+      failed: 'Could not update the password. Please try again.',
+      incompleteTitle: 'This reset link is incomplete',
+      incompleteDescription:
+        'Open the link from the email we sent you, or request a new one.',
+      expiredTitle: 'This reset link is no longer valid',
+      expiredDescription:
+        'Reset links are valid for 1 hour and can only be used once. Request a new link to continue.',
+      requestNewLink: 'Request a new link',
     },
     verification: {
       loading: 'Verifying your account',

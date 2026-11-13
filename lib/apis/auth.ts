@@ -3,12 +3,15 @@ import { sendPost, sendDelete, sendGet } from '@/utils/authorizeAxios';
 import { API_ROOT } from '@/utils/constants';
 import { clearAccessToken, setAccessToken } from '@/lib/auth-token';
 import { GoogleAuthStatus } from '@/config/enum';
+import { toApiError } from '@/lib/api-error';
 import {
+  ForgotPasswordRequest,
   GoogleLoginRequest,
   GoogleLoginResponse,
   LoginUserRequest,
   LoginUserResponse,
   RefreshTokenResponse,
+  ResetPasswordRequest,
   VerifyUserRequest,
 } from '@/config/interface';
 
@@ -62,6 +65,27 @@ export const AuthService = {
       setAccessToken(result.accessToken);
     }
     return result;
+  },
+
+  /**
+   * Gửi email đặt lại mật khẩu. BE luôn trả cùng một câu (kể cả email không tồn
+   * tại) để không lộ tài khoản nào có trong hệ thống.
+   */
+  forgotPassword: async (data: ForgotPasswordRequest): Promise<void> => {
+    await sendPost(`${API_ROOT}/v1/auth/forgot-password`, data);
+  },
+
+  /**
+   * Đặt mật khẩu mới bằng token trong email. Gọi axios gốc như verifyUser để
+   * trang giữ được `errorCode` (INVALID_RESET_TOKEN / RESET_TOKEN_EXPIRED) và
+   * hiện màn "link hết hạn" thay vì chỉ toast.
+   */
+  resetPassword: async (data: ResetPasswordRequest): Promise<void> => {
+    try {
+      await axios.post(`${API_ROOT}/v1/auth/reset-password`, data);
+    } catch (error) {
+      throw toApiError(error);
+    }
   },
 
   logout: async (): Promise<void> => {

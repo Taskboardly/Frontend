@@ -127,6 +127,8 @@ const vi = {
     login: 'Đăng nhập',
     register: 'Đăng ký',
     verification: 'Xác thực tài khoản',
+    forgotPassword: 'Quên mật khẩu',
+    resetPassword: 'Đặt lại mật khẩu',
     invitation: 'Lời mời tham gia',
     privacy: 'Chính sách bảo mật',
     terms: 'Điều khoản sử dụng',
@@ -989,6 +991,9 @@ const vi = {
       verifiedEmail: '{{email}} đã được xác minh. Đăng nhập để tiếp tục.',
       registeredEmail:
         'Đã gửi liên kết xác minh tới {{email}}. Hãy mở liên kết trước khi đăng nhập.',
+      resetEmail:
+        'Đã cập nhật mật khẩu cho {{email}}. Đăng nhập bằng mật khẩu mới.',
+      forgotPassword: 'Quên mật khẩu?',
     },
     register: {
       title: 'Đăng ký',
@@ -1003,6 +1008,36 @@ const vi = {
       hasAccount: 'Đã có tài khoản?',
       loginLink: 'Đăng nhập',
       pending: 'Đang đăng ký...',
+    },
+    forgot: {
+      heading: 'Đặt lại mật khẩu',
+      subtitle:
+        'Nhập email của tài khoản, chúng tôi sẽ gửi liên kết để bạn đặt mật khẩu mới.',
+      submit: 'Gửi liên kết',
+      submitting: 'Đang gửi…',
+      sentTitle: 'Kiểm tra email của bạn',
+      sentDescription:
+        'Nếu {{email}} có tài khoản, chúng tôi đã gửi liên kết đặt lại mật khẩu. Liên kết có hiệu lực 1 giờ.',
+      resend: 'Gửi lại liên kết',
+      backToLogin: 'Quay lại đăng nhập',
+      remembered: 'Đã nhớ ra mật khẩu?',
+      loginLink: 'Đăng nhập',
+    },
+    reset: {
+      heading: 'Đặt mật khẩu mới',
+      subtitle: 'Chọn mật khẩu mới cho {{email}}.',
+      newPassword: 'Mật khẩu mới',
+      submit: 'Cập nhật mật khẩu',
+      submitting: 'Đang cập nhật…',
+      success: 'Đã cập nhật mật khẩu.',
+      failed: 'Không cập nhật được mật khẩu. Vui lòng thử lại.',
+      incompleteTitle: 'Liên kết đặt lại mật khẩu chưa đầy đủ',
+      incompleteDescription:
+        'Hãy mở liên kết trong email chúng tôi đã gửi, hoặc yêu cầu liên kết mới.',
+      expiredTitle: 'Liên kết đặt lại mật khẩu không còn hiệu lực',
+      expiredDescription:
+        'Liên kết chỉ có hiệu lực 1 giờ và chỉ dùng được một lần. Hãy yêu cầu liên kết mới để tiếp tục.',
+      requestNewLink: 'Yêu cầu liên kết mới',
     },
     verification: {
       loading: 'Đang xác minh tài khoản',

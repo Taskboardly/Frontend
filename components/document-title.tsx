@@ -14,6 +14,8 @@ const PAGE_KEY: Array<[RegExp, string]> = [
   [/^\/login/, 'login'],
   [/^\/register/, 'register'],
   [/^\/account\/verification/, 'verification'],
+  [/^\/forgot-password/, 'forgotPassword'],
+  [/^\/reset-password/, 'resetPassword'],
   [/^\/invitations\//, 'invitation'],
   [/^\/privacy/, 'privacy'],
   [/^\/terms/, 'terms'],

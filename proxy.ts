@@ -8,6 +8,8 @@ const publicRoutes = [
   '/login',
   '/register',
   '/account/verification',
+  '/forgot-password',
+  '/reset-password',
   '/invitations',
 ];
 
