@@ -34,6 +34,7 @@ import {
 import { NotificationBell } from './notification-bell';
 import { AccountMenu, ThemeToggle } from './account-menu';
 import { useSidebar } from './sidebar-context';
+import { useProjectRole } from '@/hooks/use-project-role';
 
 const MAX_PROJECTS = 8;
 
@@ -141,6 +142,10 @@ export function AppSidebar({ overlay }: { overlay?: boolean }) {
       ? activeBoard
       : undefined);
   const projectCode = currentBoard?.boardCode ?? '';
+  // GUEST chỉ xem: không có mục tạo công việc.
+  const { isReady: isRoleReady, isContributor } = useProjectRole(projectId);
+  // Chỉ ẩn khi đã biết chắc là GUEST, tránh mất nút nếu danh sách dự án chưa có board này.
+  const canCreateIssue = !isRoleReady || isContributor;
 
   const base = projectId ? `/project/${projectId}` : '';
   const shownBoards = boards.slice(0, MAX_PROJECTS);
@@ -211,12 +216,14 @@ export function AppSidebar({ overlay }: { overlay?: boolean }) {
               icon={<ChartGantt />}
               label={t('shell.nav.gantt')}
             />
-            <SidebarLink
-              href={`${base}/add-issue`}
-              active={isActivePath(pathname, `${base}/add-issue`)}
-              icon={<SquarePlus />}
-              label={t('shell.nav.newIssue')}
-            />
+            {canCreateIssue && (
+              <SidebarLink
+                href={`${base}/add-issue`}
+                active={isActivePath(pathname, `${base}/add-issue`)}
+                icon={<SquarePlus />}
+                label={t('shell.nav.newIssue')}
+              />
+            )}
             {assistant?.boardId && (
               <SidebarButton
                 onClick={assistant.toggle}

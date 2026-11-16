@@ -2,6 +2,9 @@ import { z, ZodError } from 'zod';
 import i18n from '@/i18n';
 import regex from '@/constant/regex';
 
+/** Khớp BE (bcrypt chỉ dùng 72 byte đầu). */
+export const PASSWORD_MAX_LENGTH = 72;
+
 export interface RegisterFormErrors {
   [key: string]: string;
 }
@@ -24,6 +27,7 @@ export const registerFormSchema = z
       .string()
       .trim()
       .min(1, i18n.t('validation.fieldRequired'))
+      .max(PASSWORD_MAX_LENGTH, i18n.t('validation.passwordMax'))
       .refine(
         value => {
           if (!value || value.trim() === '') return true;
@@ -37,6 +41,7 @@ export const registerFormSchema = z
       .string()
       .trim()
       .min(1, i18n.t('validation.fieldRequired'))
+      .max(PASSWORD_MAX_LENGTH, i18n.t('validation.passwordMax'))
       .refine(
         value => {
           if (!value || value.trim() === '') return true;

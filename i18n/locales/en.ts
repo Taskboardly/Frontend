@@ -820,6 +820,8 @@ const en = {
   },
   addIssue: {
     title: 'Add Issue',
+    readOnly:
+      'You have read-only access to this project (GUEST) and cannot create or edit issues.',
     description: 'Create a new issue with all related details.',
     section: {
       general: 'General information',
@@ -1312,6 +1314,7 @@ const en = {
     email: 'Email is invalid. (example@gmail.com)',
     passwordRule:
       'Password must include at least 1 letter, a number, and at least 8 characters.',
+    passwordMax: 'Password must be at most 72 characters.',
     passwordConfirmation: 'Password Confirmation does not match!',
   },
   aiAssistant: {

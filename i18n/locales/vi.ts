@@ -816,6 +816,8 @@ const vi = {
   },
   addIssue: {
     title: 'Thêm công việc',
+    readOnly:
+      'Bạn chỉ có quyền xem dự án này (GUEST) nên không thể tạo hoặc sửa công việc.',
     description: 'Tạo mới một công việc với đầy đủ thông tin liên quan.',
     section: {
       general: 'Thông tin chung',
@@ -1312,6 +1314,7 @@ const vi = {
     email: 'Email không hợp lệ. (ví dụ: example@gmail.com)',
     passwordRule:
       'Mật khẩu phải có ít nhất 1 chữ cái, 1 số và tối thiểu 8 ký tự.',
+    passwordMax: 'Mật khẩu tối đa 72 ký tự.',
     passwordConfirmation: 'Xác nhận mật khẩu không khớp!',
   },
   aiAssistant: {

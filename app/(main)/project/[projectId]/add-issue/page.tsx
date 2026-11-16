@@ -53,6 +53,7 @@ import {
 } from '@/lib/entity-id';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
+import { useProjectRole } from '@/hooks/use-project-role';
 
 type AddIssueFormData = {
   title: string;
@@ -112,6 +113,9 @@ export default function AddIssuePage() {
     toEntityIdOrUndefined(params?.id as string) ??
     toEntityIdOrUndefined(searchParams.get('boardId'));
   const editId = toEntityIdOrUndefined(searchParams.get('editId'));
+  // GUEST chỉ xem: mở thẳng URL vẫn không tạo / sửa được (BE cũng chặn 403).
+  const { isReady: isRoleReady, isContributor } = useProjectRole(boardId);
+  const readOnly = isRoleReady && !isContributor;
   const isEditMode = !!editId;
   // Trạng thái đặt sẵn từ URL (vd. nút "+" trên một cột của board).
   const presetStatus =
@@ -264,6 +268,7 @@ export default function AddIssuePage() {
     e?: React.FormEvent | React.MouseEvent<HTMLButtonElement>
   ) => {
     e?.preventDefault();
+    if (readOnly) return;
     if (!formData.title || !formData.status) {
       setSubmitAttempted(true);
       setIsPreviewing(false);
@@ -549,18 +554,28 @@ export default function AddIssuePage() {
           >
             {isEditMode ? t('issueDetail.cancel') : t('addIssue.discard')}
           </Button>
-          <Button
-            type="button"
-            size="sm"
-            onClick={handleSubmit}
-            disabled={isSubmitting}
-          >
-            {submitLabel}
-          </Button>
+          {!readOnly && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleSubmit}
+              disabled={isSubmitting}
+            >
+              {submitLabel}
+            </Button>
+          )}
         </>
       }
     >
       <PaneContent width={showPreview && isWide ? 'default' : 'narrow'}>
+        {readOnly && (
+          <p
+            role="status"
+            className="mb-6 rounded-[10px] bg-fill px-4 py-3 text-[13.5px] text-ink-2"
+          >
+            {t('addIssue.readOnly')}
+          </p>
+        )}
         <div
           className={cn(
             'grid gap-8',

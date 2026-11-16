@@ -18,6 +18,7 @@ import { usePagination } from '@/hooks/use-pagination';
 import { useUserBoard } from '@/hooks/use-user-board';
 import { useVersion } from '@/hooks/use-version';
 import { useCurrentProject } from '@/hooks/use-current-project';
+import { useProjectRole } from '@/hooks/use-project-role';
 import type { Card, CardListParams, EntityId, User } from '@/config/interface';
 import { toEntityIdOrUndefined } from '@/lib/entity-id';
 import { buttonVariants } from '@/components/ui/button';
@@ -37,6 +38,9 @@ export function IssuesListPane({ selectedId }: { selectedId?: string }) {
   const boardId =
     toEntityIdOrUndefined(params?.projectId as string) ??
     toEntityIdOrUndefined(searchParams.get('boardId'));
+  const { isReady: isRoleReady, isContributor } = useProjectRole(boardId);
+  // Chỉ ẩn khi đã biết chắc là GUEST, tránh mất nút nếu danh sách dự án chưa có board này.
+  const canCreateIssue = !isRoleReady || isContributor;
   const pagination = usePagination();
   const [filterParams, setFilterParams] = useState<CardListParams>({});
 
@@ -157,7 +161,7 @@ export function IssuesListPane({ selectedId }: { selectedId?: string }) {
       subtitle={[code, title].filter(Boolean).join(' · ') || undefined}
       center={<IssueViewSwitcher />}
       actions={
-        boardId ? (
+        boardId && canCreateIssue ? (
           <Link
             href={`/project/${boardId}/add-issue`}
             className={buttonVariants({ size: 'sm' })}

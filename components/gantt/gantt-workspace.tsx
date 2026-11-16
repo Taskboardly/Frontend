@@ -27,6 +27,7 @@ import { IssueInspectorContext } from '@/components/issues/issue-inspector';
 import { useCard } from '@/hooks/use-card';
 import { useVersion } from '@/hooks/use-version';
 import { useCurrentProject } from '@/hooks/use-current-project';
+import { useProjectRole } from '@/hooks/use-project-role';
 import { BREAKPOINTS, useMediaQuery } from '@/hooks/use-media-query';
 import { toEntityIdOrUndefined } from '@/lib/entity-id';
 import { cn } from '@/lib/utils';
@@ -85,6 +86,9 @@ export function GanttWorkspace({ renderInspector }: GanttWorkspaceProps) {
   const params = useParams<{ projectId: string }>();
   const boardId = toEntityIdOrUndefined(params?.projectId);
   const { code, title } = useCurrentProject();
+  const { isReady: isRoleReady, isContributor } = useProjectRole(boardId);
+  // Chỉ ẩn khi đã biết chắc là GUEST, tránh mất nút nếu danh sách dự án chưa có board này.
+  const canCreateIssue = !isRoleReady || isContributor;
   const isWide = useMediaQuery(BREAKPOINTS.wide);
 
   const [filterParams, setFilterParams] = useState<CardListParams>({});
@@ -200,7 +204,7 @@ export function GanttWorkspace({ renderInspector }: GanttWorkspaceProps) {
       center={<IssueViewSwitcher />}
       scroll={false}
       actions={
-        boardId ? (
+        boardId && canCreateIssue ? (
           <Link
             href={`/project/${boardId}/add-issue`}
             className={buttonVariants({ size: 'sm' })}

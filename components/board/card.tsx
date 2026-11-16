@@ -17,6 +17,7 @@ import {
   issueFullPageHref,
 } from '@/components/issues/issue-inspector';
 import { useCardQuickUpdate } from '@/hooks/use-card-quick-update';
+import { useBoardRole } from '@/hooks/use-board-role';
 import { isOverdue } from '@/utils/due-date';
 import { cn } from '@/lib/utils';
 import { AssigneePicker } from './assignee-picker';
@@ -147,6 +148,8 @@ const InteractiveCardInner = memo(function InteractiveCardInner({
 }: CardProps) {
   const overdue = isOverdue(card.dueDate);
   const { assign, setDueDate, isUpdating } = useCardQuickUpdate(card);
+  // GUEST chỉ xem: không gán người, không đổi hạn ngay trên thẻ (BE cũng chặn).
+  const { isContributor } = useBoardRole(card.boardId);
 
   return (
     <CardInner
@@ -158,16 +161,21 @@ const InteractiveCardInner = memo(function InteractiveCardInner({
           assigneeName={card.assignee?.displayName || card.assignee?.email}
           assigneeAvatar={card.assignee?.avatar}
           disabled={isUpdating}
+          readOnly={!isContributor}
           onPick={assign}
         />
       }
       dueDateControl={
-        <DueDatePicker
-          value={card.dueDate}
-          overdue={overdue}
-          disabled={isUpdating}
-          onChange={setDueDate}
-        />
+        isContributor ? (
+          <DueDatePicker
+            value={card.dueDate}
+            overdue={overdue}
+            disabled={isUpdating}
+            onChange={setDueDate}
+          />
+        ) : (
+          <StaticDueDate value={card.dueDate} overdue={overdue} />
+        )
       }
     />
   );

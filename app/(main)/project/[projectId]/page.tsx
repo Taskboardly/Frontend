@@ -59,11 +59,24 @@ export default function ProjectHomePage() {
     }
   }, [boardId, router]);
 
-  const { data: board, isLoading: isBoardLoading } = useQuery({
+  const {
+    data: board,
+    isLoading: isBoardLoading,
+    isError: isBoardError,
+  } = useQuery({
     queryKey: ['board-detail', boardId],
     queryFn: () => BoardService.getBoardById(boardId!),
     enabled: !!boardId,
+    // Board không tồn tại / không mở được: báo ngay, không thử lại 3 lần.
+    retry: false,
   });
+
+  // Không mở được board (vd id sai): interceptor đã hiện toast lỗi, quay về
+  // Dashboard thay vì để trang chủ dự án trống. Mất quyền thành viên thì
+  // interceptor đã chuyển hẳn sang /403.
+  useEffect(() => {
+    if (isBoardError) router.replace('/dashboard');
+  }, [isBoardError, router]);
 
   const { columns, isLoading: isColumnsLoading } = useColumn(boardId);
   const { cards: recentCards } = useCard(boardId, {
