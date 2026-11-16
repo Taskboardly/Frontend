@@ -13,6 +13,7 @@ import { Pane } from '@/components/layout/pane';
 import { IssueViewSwitcher } from '@/components/issues/issue-view-switcher';
 import { buttonVariants } from '@/components/ui/button';
 import { useCurrentProject } from '@/hooks/use-current-project';
+import { useProjectRole } from '@/hooks/use-project-role';
 import { cloneDeep } from 'lodash';
 import {
   fetchBoardDetailsAPI,
@@ -28,16 +29,37 @@ import type {
   EntityId,
 } from '@/config/interface';
 import { useBoard } from '@/hooks/use-board';
-import { useParams } from 'next/navigation';
+import {
+  useParams,
+  usePathname,
+  useRouter,
+  useSearchParams,
+} from 'next/navigation';
 import { toPositionPayload, withSequentialPositions } from '@/utils/sorts';
 import {
   restoreCardPlacement,
   restoreColumnPositions,
 } from '@/utils/board-dnd';
 
-const EMPTY_BOARD_FILTERS: BoardFilterValue = {
-  issueTypeId: '',
-  assigneeUserId: '',
+/** Tên tham số URL của bộ lọc, trùng với id trường lọc ở IssuesFilter. */
+const FILTER_PARAMS: Record<keyof BoardFilterValue, string> = {
+  issueTypeId: 'issueType',
+  assigneeUserId: 'assignee',
+};
+
+/**
+ * useSearchForm ghi trường chọn nhiều thành mảng JSON (`["3","5"]`); board chỉ
+ * lọc theo một giá trị nên lấy phần tử đầu. Vẫn nhận dạng chuỗi trần (`3`).
+ */
+const firstParamValue = (raw: string | null): string => {
+  if (!raw) return '';
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (Array.isArray(parsed)) return parsed.length ? String(parsed[0]) : '';
+    return String(parsed);
+  } catch {
+    return raw;
+  }
 };
 
 const toPositiveId = (value: string): EntityId | undefined => {
@@ -65,7 +87,35 @@ function BoardPageContent() {
     moveCardToDifferentColumn: moveCardToDifferentColumnAPI,
   } = useBoard(board?.id);
 
-  const [filters, setFilters] = useState<BoardFilterValue>(EMPTY_BOARD_FILTERS);
+  // Bộ lọc nằm trên URL, cùng tên tham số với màn Issues / Gantt
+  // (issueType, assignee), nên chuyển cách xem vẫn giữ lọc.
+  const router = useRouter();
+  const pathname = usePathname() ?? '';
+  const searchParams = useSearchParams();
+  const filters = useMemo<BoardFilterValue>(
+    () => ({
+      issueTypeId: firstParamValue(searchParams.get(FILTER_PARAMS.issueTypeId)),
+      assigneeUserId: firstParamValue(
+        searchParams.get(FILTER_PARAMS.assigneeUserId)
+      ),
+    }),
+    [searchParams]
+  );
+  const setFilters = useCallback(
+    (next: BoardFilterValue) => {
+      const query = new URLSearchParams(searchParams.toString());
+      (Object.keys(FILTER_PARAMS) as (keyof BoardFilterValue)[]).forEach(
+        key => {
+          if (next[key])
+            query.set(FILTER_PARAMS[key], JSON.stringify([next[key]]));
+          else query.delete(FILTER_PARAMS[key]);
+        }
+      );
+      const qs = query.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams]
+  );
   const [totalCards, setTotalCards] = useState(0);
 
   // Build the query params sent to the API for server-side filtering
@@ -219,6 +269,9 @@ function BoardPageContent() {
 function BoardPage() {
   const { t } = useTranslation();
   const { projectId, code, title } = useCurrentProject();
+  const { isReady: isRoleReady, isContributor } = useProjectRole(projectId);
+  // Chỉ ẩn khi đã biết chắc là GUEST, tránh mất nút nếu danh sách dự án chưa có board này.
+  const canCreateIssue = !isRoleReady || isContributor;
 
   return (
     <Pane
@@ -227,7 +280,7 @@ function BoardPage() {
       center={<IssueViewSwitcher />}
       scroll={false}
       actions={
-        projectId ? (
+        projectId && canCreateIssue ? (
           <Link
             href={`/project/${projectId}/add-issue`}
             className={buttonVariants({ size: 'sm' })}

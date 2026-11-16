@@ -21,6 +21,8 @@ interface AssigneePickerProps {
   assigneeName?: string;
   assigneeAvatar?: string | null;
   disabled?: boolean;
+  /** Chỉ xem (GUEST): vẫn hiện người được giao nhưng bấm không mở hộp chọn. */
+  readOnly?: boolean;
   onPick: (member: UserBoardMember | null) => void;
 }
 
@@ -34,6 +36,7 @@ export function AssigneePicker({
   assigneeName,
   assigneeAvatar,
   disabled,
+  readOnly,
   onPick,
 }: AssigneePickerProps) {
   const { t } = useTranslation();
@@ -138,7 +141,7 @@ export function AssigneePicker({
   return (
     <Popover
       open={open}
-      onOpenChange={value => !disabled && setOpen(value)}
+      onOpenChange={value => !disabled && !readOnly && setOpen(value)}
       trigger="click"
       placement="bottomLeft"
       arrow={false}
@@ -160,7 +163,10 @@ export function AssigneePicker({
             ? t('column.assigneePicker.assignedTo', { name: assigneeName })
             : t('column.assigneePicker.assign')
         }
-        className="press -m-1 grid size-8 shrink-0 place-items-center rounded-full outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-60"
+        className={cn(
+          'press -m-1 grid size-8 shrink-0 place-items-center rounded-full outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-60',
+          readOnly && 'cursor-default hover:bg-transparent'
+        )}
       >
         {assigneeUserId != null ? (
           <UserAvatar name={assigneeName} src={assigneeAvatar} size={24} />

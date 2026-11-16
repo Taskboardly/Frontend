@@ -35,7 +35,10 @@ export function IssueViewSwitcher() {
       value={value}
       onChange={next => {
         if (next === value) return;
-        router.push(`/project/${params.projectId}/${VIEW_PATHS[next]}`);
+        // Ba cách xem dùng chung tham số lọc trên URL nên giữ nguyên query khi đổi.
+        router.push(
+          `/project/${params.projectId}/${VIEW_PATHS[next]}${window.location.search}`
+        );
       }}
       options={[
         { value: 'issues', label: t('shell.views.table'), icon: <Table2 /> },

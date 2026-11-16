@@ -70,7 +70,10 @@ export function AuthGuard({ children }: AuthGuardProps) {
       } catch {
         if (cancelled) return;
         dispatch(resetUser());
-        router.push('/login');
+        // Giữ trang đang mở (kèm query) để đăng nhập xong quay lại đúng chỗ;
+        // trang login lọc lại qua getSafeRedirectPath.
+        const { pathname: path, search } = window.location;
+        router.push(`/login?redirect=${encodeURIComponent(path + search)}`);
       }
     })();
 
