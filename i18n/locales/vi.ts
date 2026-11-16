@@ -623,10 +623,6 @@ const vi = {
       member: 'Dự án bạn tham gia',
       all: 'Tất cả dự án',
     },
-    boardType: {
-      PUBLIC: 'Công khai',
-      PRIVATE: 'Riêng tư',
-    },
     empty: {
       title: 'Chưa có board nào',
       description:

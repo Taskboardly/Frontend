@@ -10,7 +10,6 @@ import { useTranslation } from 'react-i18next';
 
 import { IconButton } from '@/components/ui/icon-button';
 import { Group } from '@/components/ui/surface';
-import { Tag } from '@/components/ui/tag';
 import { MemberRole } from '@/config/enum';
 import type { Board } from '@/config/interface';
 import { format } from '@/constant/format';
@@ -88,14 +87,6 @@ function BoardRow({
       </div>
 
       {/* Cột phụ: ẩn dần khi hẹp, không bao giờ cuộn ngang */}
-      <span className="hidden flex-none md:inline-flex">
-        <Tag tone={board.type === 'PRIVATE' ? 'neutral' : 'accent'}>
-          {t(`dashboard.boardType.${board.type}`, {
-            defaultValue: board.type,
-          })}
-        </Tag>
-      </span>
-
       <span
         className="hidden w-[92px] flex-none items-center gap-1.5 text-[12.5px] text-muted tabular-nums lg:inline-flex"
         title={t('dashboard.boardCard.memberCount', { count: memberCount })}

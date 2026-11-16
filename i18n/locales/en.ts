@@ -626,10 +626,6 @@ const en = {
       member: 'Projects you are in',
       all: 'All projects',
     },
-    boardType: {
-      PUBLIC: 'Public',
-      PRIVATE: 'Private',
-    },
     empty: {
       title: 'No boards yet',
       description:
