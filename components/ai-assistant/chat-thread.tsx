@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { IconButton } from '@/components/ui/icon-button';
 import { StateMessage } from '@/components/ui/state-message';
 import { useAiChat } from '@/hooks/use-ai-chat';
-import { useBoardRole } from '@/hooks/use-board-role';
+import { useProjectRole } from '@/hooks/use-project-role';
 import { useAppSelector } from '@/redux/hooks';
 import { selectCurrentActiveBoard } from '@/redux/activeBoard/activeBoardSlice';
 import type { Card, EntityId } from '@/config/interface';
@@ -40,7 +40,9 @@ export function ChatThread({ boardId, context, className }: ChatThreadProps) {
   const queryClient = useQueryClient();
   const assistant = useOptionalAiAssistant();
   const activeBoard = useAppSelector(selectCurrentActiveBoard);
-  const { isGuest, isReady } = useBoardRole(boardId);
+  // Role theo dự án (danh sách dự án), không theo board active trong Redux:
+  // board đó chỉ nạp ở trang Board nên ở Issues / Gantt / Home không biết GUEST.
+  const { isGuest, isReady } = useProjectRole(boardId);
   const [draft, setDraft] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
   const composerRef = useRef<HTMLTextAreaElement>(null);

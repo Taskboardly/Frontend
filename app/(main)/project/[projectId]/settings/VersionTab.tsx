@@ -11,7 +11,7 @@ import { VersionForm } from '@/components/shared/forms/VersionForm';
 import { replaceWithUpdatedSearchParams } from '@/lib/url';
 import { usePagination } from '@/hooks/use-pagination';
 import { useVersion } from '@/hooks/use-version';
-import { useBoardRole } from '@/hooks/use-board-role';
+import { useProjectRole } from '@/hooks/use-project-role';
 import { toastHelpers } from '@/hooks/use-toast';
 import type { EntityId, Version } from '@/config/interface';
 import type { CreateVersionFormData } from '@/validation/version-form-schema';
@@ -24,7 +24,8 @@ export const VersionsTab: React.FC<{ boardId: EntityId }> = ({ boardId }) => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const pagination = usePagination();
-  const { isManager } = useBoardRole(boardId);
+  // Role theo đúng dự án trên URL (không phụ thuộc board đang active trong Redux).
+  const { isManager } = useProjectRole(boardId);
 
   const [searchParamsState, setSearchParamsState] =
     useState<Record<string, any>>();

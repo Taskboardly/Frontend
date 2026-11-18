@@ -22,14 +22,18 @@ import {
 } from '@/config/interface';
 import { usePagination } from '@/hooks/use-pagination';
 import { useUserBoard } from '@/hooks/use-user-board';
-import { useBoardRole } from '@/hooks/use-board-role';
+import { useProjectRole } from '@/hooks/use-project-role';
 import { useBoardInvitations } from '@/hooks/use-invitation';
 import type { InvitationFormData } from '@/validation/invitation-form-schemas';
+import { useAppSelector } from '@/redux/hooks';
+import { selectCurrentUser } from '@/redux/user/userSlice';
 import { SectionHeader } from './SectionHeader';
 
 export const MembersTab: React.FC<{ boardId: EntityId }> = ({ boardId }) => {
   const { t } = useTranslation();
-  const { isManager } = useBoardRole(boardId);
+  // Role theo đúng dự án trên URL (không phụ thuộc board đang active trong Redux).
+  const { isManager, role: myRole } = useProjectRole(boardId);
+  const currentUser = useAppSelector(selectCurrentUser);
   const { page, limit, setPage, setLimit, apiParams } = usePagination();
   const invitationPagination = usePagination();
   const [searchParamsState, setSearchParamsState] =
@@ -179,6 +183,8 @@ export const MembersTab: React.FC<{ boardId: EntityId }> = ({ boardId }) => {
           onEditRole={handleEditRole}
           onRemove={handleRemoveMember}
           canManage={isManager}
+          actorRole={myRole}
+          actorUserId={currentUser?.id}
         />
       ) : null}
 
@@ -208,6 +214,7 @@ export const MembersTab: React.FC<{ boardId: EntityId }> = ({ boardId }) => {
             onResend={handleResendInvitation}
             isActionPending={isRevokeInvitationPending}
             isResendPending={isResendInvitationPending}
+            actorRole={myRole}
           />
         </section>
       )}
@@ -217,6 +224,7 @@ export const MembersTab: React.FC<{ boardId: EntityId }> = ({ boardId }) => {
         onOpenChange={setIsInvitationDialogOpen}
         onSubmit={handleCreateInvitation}
         isPending={isCreateInvitationPending}
+        actorRole={myRole}
       />
 
       <MemberRoleEditPopup
@@ -225,6 +233,7 @@ export const MembersTab: React.FC<{ boardId: EntityId }> = ({ boardId }) => {
         member={editingMember}
         onSubmit={handleUpdateMemberRole}
         isPending={isUpdateRolePending}
+        actorRole={myRole}
       />
     </div>
   );

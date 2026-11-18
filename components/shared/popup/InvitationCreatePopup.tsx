@@ -9,6 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 import { Select, type SelectValue } from '@/components/ui/select';
 import { MemberRole } from '@/config/enum';
+import type { BoardMemberRole } from '@/config/interface';
+import { getAssignableRoles } from '@/lib/board-permissions';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -21,6 +23,8 @@ interface InvitationCreatePopupProps {
   onOpenChange: (open: boolean) => void;
   onSubmit: (data: InvitationFormData) => Promise<void>;
   isPending: boolean;
+  /** Vai trò của người đang thao tác trên board, để lọc role được phép mời. */
+  actorRole?: BoardMemberRole | null;
 }
 
 export default function InvitationCreatePopup({
@@ -28,6 +32,7 @@ export default function InvitationCreatePopup({
   onOpenChange,
   onSubmit,
   isPending,
+  actorRole,
 }: InvitationCreatePopupProps) {
   const { t } = useTranslation();
 
@@ -55,24 +60,19 @@ export default function InvitationCreatePopup({
     }
   }, [open, reset]);
 
-  const roleOptions = [
-    {
-      value: MemberRole.MEMBER,
-      label: t('settings.members.roleOptions.member'),
-    },
-    {
-      value: MemberRole.PROJECT_MANAGER,
-      label: t('settings.members.roleOptions.projectManager'),
-    },
-    {
-      value: MemberRole.GUEST,
-      label: t('settings.members.roleOptions.guest'),
-    },
-    {
-      value: MemberRole.ADMINISTRATOR,
-      label: t('settings.members.roleOptions.administrator'),
-    },
-  ];
+  const roleLabels: Record<BoardMemberRole, string> = {
+    [MemberRole.MEMBER]: t('settings.members.roleOptions.member'),
+    [MemberRole.PROJECT_MANAGER]: t(
+      'settings.members.roleOptions.projectManager'
+    ),
+    [MemberRole.GUEST]: t('settings.members.roleOptions.guest'),
+    [MemberRole.ADMINISTRATOR]: t('settings.members.roleOptions.administrator'),
+  };
+  // Chỉ liệt kê role người đang thao tác được phép cấp (PM không cấp ADMIN).
+  const roleOptions = getAssignableRoles(actorRole).map(role => ({
+    value: role,
+    label: roleLabels[role],
+  }));
 
   const selectedRole = useWatch({
     control,
@@ -156,7 +156,9 @@ export default function InvitationCreatePopup({
             type="submit"
             form="invitation-create-form"
             variant="primary"
-            disabled={isPending}
+            disabled={
+              isPending || !roleOptions.some(o => o.value === selectedRole)
+            }
           >
             <Send />
             {isPending

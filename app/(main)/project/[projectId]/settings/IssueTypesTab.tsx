@@ -10,7 +10,7 @@ import { IssueTypesTable } from '@/components/shared/tables/IssueTypesTable';
 import { IssueTypeCreateForm } from '@/components/shared/forms/IssueTypesCreateForm';
 import { replaceWithUpdatedSearchParams } from '@/lib/url';
 import { useIssueType } from '@/hooks/use-issue-type';
-import { useBoardRole } from '@/hooks/use-board-role';
+import { useProjectRole } from '@/hooks/use-project-role';
 import { toastHelpers } from '@/hooks/use-toast';
 import { COLOR_KEY_TO_STATUS } from '@/constant/data';
 import type { CreateIssueTypeFormData } from '@/validation/create-issue-type-form-schemas';
@@ -25,7 +25,8 @@ export const IssueTypesTab: React.FC<{ boardId: EntityId }> = ({ boardId }) => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const pagination = usePagination();
-  const { isManager } = useBoardRole(boardId);
+  // Role theo đúng dự án trên URL (không phụ thuộc board đang active trong Redux).
+  const { isManager } = useProjectRole(boardId);
 
   const [searchParamsState, setSearchParamsState] =
     useState<Record<string, any>>();

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, Eye, EyeOff } from 'lucide-react';
@@ -53,7 +53,8 @@ import {
 } from '@/lib/entity-id';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
-import { useProjectRole } from '@/hooks/use-project-role';
+import { useProjectRole, withFallbackRole } from '@/hooks/use-project-role';
+import { StateMessage } from '@/components/ui/state-message';
 
 type AddIssueFormData = {
   title: string;
@@ -113,9 +114,6 @@ export default function AddIssuePage() {
     toEntityIdOrUndefined(params?.id as string) ??
     toEntityIdOrUndefined(searchParams.get('boardId'));
   const editId = toEntityIdOrUndefined(searchParams.get('editId'));
-  // GUEST chỉ xem: mở thẳng URL vẫn không tạo / sửa được (BE cũng chặn 403).
-  const { isReady: isRoleReady, isContributor } = useProjectRole(boardId);
-  const readOnly = isRoleReady && !isContributor;
   const isEditMode = !!editId;
   // Trạng thái đặt sẵn từ URL (vd. nút "+" trên một cột của board).
   const presetStatus =
@@ -124,8 +122,56 @@ export default function AddIssuePage() {
   const { versions } = useVersion(boardId);
   const { columns } = useColumn(boardId);
   const { issueTypes } = useIssueType(boardId);
-  const { listUser } = useUserBoard(boardId, { skip: 0, limit: 100 });
-  const { card: editCard } = useCardDetail(isEditMode ? editId : undefined);
+  const { listUser, isLoading: isMembersLoading } = useUserBoard(boardId, {
+    skip: 0,
+    limit: 100,
+  });
+  const { card: editCard, isLoading: isEditCardLoading } = useCardDetail(
+    isEditMode ? editId : undefined
+  );
+
+  // GUEST chỉ xem nên không có màn này: sidebar và các nút đã ẩn, còn gõ thẳng
+  // URL thì đưa về danh sách công việc (hoặc chi tiết công việc định sửa) kèm
+  // thông báo. BE cũng chặn 403 nếu vẫn gửi được request.
+  // Vai trò lấy từ danh sách dự án, dự phòng bằng danh sách thành viên màn này
+  // đã tải sẵn: một nguồn lỗi / chậm thì nguồn kia vẫn trả lời được.
+  const projectRole = useProjectRole(boardId);
+  const {
+    isReady: isRoleReady,
+    isContributor,
+    isLoading: isRoleLoading,
+  } = withFallbackRole(projectRole, {
+    role: listUser.items.find(m => m.userId === currentUser?.id)?.role ?? null,
+    isLoading: isMembersLoading,
+  });
+  const readOnly = isRoleReady && !isContributor;
+  const readOnlyNoticeShown = useRef(false);
+  useEffect(() => {
+    if (!readOnly || !boardId) return;
+    // Effect chạy 2 lần ở StrictMode / khi role refetch → chỉ báo 1 lần.
+    if (!readOnlyNoticeShown.current) {
+      readOnlyNoticeShown.current = true;
+      toastHelpers.info({ title: t('addIssue.readOnly') });
+    }
+    router.replace(
+      editId
+        ? `/project/${boardId}/issues/${editId}`
+        : `/project/${boardId}/issues`
+    );
+  }, [readOnly, boardId, editId, router, t]);
+
+  // Sửa công việc của dự án khác với dự án trên URL: quyền phải xét theo dự án
+  // của công việc đó → đưa về đúng trang chi tiết của nó (nơi tự xét quyền).
+  const editCardBoardId = editCard?.boardId;
+  const wrongBoard =
+    isEditMode &&
+    boardId != null &&
+    editCardBoardId != null &&
+    editCardBoardId !== boardId;
+  useEffect(() => {
+    if (!wrongBoard) return;
+    router.replace(`/project/${editCardBoardId}/issues/${editId}`);
+  }, [wrongBoard, editCardBoardId, editId, router]);
 
   const [formData, setFormData] = useState<AddIssueFormData>(() => ({
     ...EMPTY_FORM,
@@ -512,6 +558,33 @@ export default function AddIssuePage() {
     />
   );
 
+  const paneTitle = isEditMode
+    ? t('addIssue.editTitle')
+    : t('shell.nav.newIssue');
+  const paneSubtitle =
+    [projectCode, projectTitle].filter(Boolean).join(' · ') || undefined;
+
+  // Chưa biết vai trò (đang tải), chưa biết công việc định sửa thuộc dự án nào,
+  // hoặc sắp chuyển trang (GUEST, công việc của dự án khác): chỉ vẽ khung +
+  // trạng thái chờ, không vẽ form để người không có quyền không thấy / gõ được
+  // vào ô nhập. Vẫn có nút quay lại.
+  const isEditCardPending = isEditMode && isEditCardLoading;
+  if (isRoleLoading || isEditCardPending || readOnly || wrongBoard) {
+    return (
+      <Pane
+        leading={
+          <IconButton aria-label={t('issueDetail.back')} onClick={handleBack}>
+            <ChevronLeft />
+          </IconButton>
+        }
+        title={paneTitle}
+        subtitle={paneSubtitle}
+      >
+        <StateMessage variant="block" spinner i18nKey="common.loading" />
+      </Pane>
+    );
+  }
+
   return (
     <Pane
       leading={
@@ -519,10 +592,8 @@ export default function AddIssuePage() {
           <ChevronLeft />
         </IconButton>
       }
-      title={isEditMode ? t('addIssue.editTitle') : t('shell.nav.newIssue')}
-      subtitle={
-        [projectCode, projectTitle].filter(Boolean).join(' · ') || undefined
-      }
+      title={paneTitle}
+      subtitle={paneSubtitle}
       actions={
         <>
           {!isEditMode && (
@@ -554,28 +625,18 @@ export default function AddIssuePage() {
           >
             {isEditMode ? t('issueDetail.cancel') : t('addIssue.discard')}
           </Button>
-          {!readOnly && (
-            <Button
-              type="button"
-              size="sm"
-              onClick={handleSubmit}
-              disabled={isSubmitting}
-            >
-              {submitLabel}
-            </Button>
-          )}
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleSubmit}
+            disabled={isSubmitting}
+          >
+            {submitLabel}
+          </Button>
         </>
       }
     >
       <PaneContent width={showPreview && isWide ? 'default' : 'narrow'}>
-        {readOnly && (
-          <p
-            role="status"
-            className="mb-6 rounded-[10px] bg-fill px-4 py-3 text-[13.5px] text-ink-2"
-          >
-            {t('addIssue.readOnly')}
-          </p>
-        )}
         <div
           className={cn(
             'grid gap-8',

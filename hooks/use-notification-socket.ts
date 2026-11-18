@@ -20,7 +20,7 @@ import {
   setUnreadCountFromServer,
   snapshotNotificationLists,
 } from '@/hooks/use-notification';
-import { NotificationSessionReason } from '@/config/enum';
+import { NotificationSessionReason, NotificationType } from '@/config/enum';
 import type {
   BoardMemberRemovedEvent,
   Notification,
@@ -64,6 +64,21 @@ export const applyBoardMemberRemoved = (
   void queryClient.invalidateQueries({ queryKey: DASHBOARD_BOARDS_QUERY_KEY });
   dispatch(clearActiveBoardIfMatch(boardId));
   return 'invalidated';
+};
+
+/**
+ * Thông báo "vai trò của bạn trên board X đã đổi" → làm mới ngay các nguồn mà
+ * FE dùng để suy ra vai trò (danh sách dự án cho `useProjectRole`, danh sách
+ * thành viên cho màn chi tiết), không chờ hết staleTime / focus lại cửa sổ.
+ */
+export const refreshRoleSourcesIfRoleChanged = (
+  notification: Pick<Notification, 'type'>,
+  queryClient: Pick<QueryClient, 'invalidateQueries'>
+): boolean => {
+  if (notification.type !== NotificationType.MEMBER_ROLE_CHANGED) return false;
+  void queryClient.invalidateQueries({ queryKey: DASHBOARD_BOARDS_QUERY_KEY });
+  void queryClient.invalidateQueries({ queryKey: ['users', 'board'] });
+  return true;
 };
 
 export const useNotificationSocket = () => {
@@ -160,6 +175,7 @@ export const useNotificationSocket = () => {
         queryClient.setQueryData(key, prependNotification(data, notification));
       });
       if (notification.readAt === null) adjustUnreadCount(queryClient, 1);
+      refreshRoleSourcesIfRoleChanged(notification, queryClient);
       // list đang refetch (bắt đầu trước khi BE ghi DB) có thể trả về thiếu item vừa chèn → refetch lại
       if (
         queryClient.isFetching({ queryKey: notificationQueryKeys.lists() }) > 0

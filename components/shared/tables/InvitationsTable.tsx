@@ -11,9 +11,11 @@ import { BoardInvitationStatus } from '@/config/enum';
 import { getInvitationStatusLabelKey } from '@/constant/data';
 import type {
   BoardInvitation,
+  BoardMemberRole,
   EntityId,
   InvitationListResponse,
 } from '@/config/interface';
+import { canManageInvitation } from '@/lib/board-permissions';
 import { actionsColumn, RoleTag } from './settings-table-parts';
 
 interface InvitationsTableProps {
@@ -29,6 +31,8 @@ interface InvitationsTableProps {
   onResend: (invitation: BoardInvitation) => void;
   isActionPending?: boolean;
   isResendPending?: boolean;
+  /** Vai trò người đang xem: PM không gửi lại / thu hồi được lời mời role ADMIN. */
+  actorRole?: BoardMemberRole | null;
 }
 
 const formatDateTime = (value?: string | null) => {
@@ -58,6 +62,7 @@ export const InvitationsTable: React.FC<InvitationsTableProps> = ({
   onResend,
   isActionPending,
   isResendPending,
+  actorRole,
 }) => {
   const { t } = useTranslation();
 
@@ -139,8 +144,9 @@ export const InvitationsTable: React.FC<InvitationsTableProps> = ({
           onClick: () => onResend(record),
           disabled: isResendPending,
           hidden:
-            record.status !== BoardInvitationStatus.PENDING &&
-            record.status !== BoardInvitationStatus.EXPIRED,
+            !canManageInvitation(actorRole, record.role) ||
+            (record.status !== BoardInvitationStatus.PENDING &&
+              record.status !== BoardInvitationStatus.EXPIRED),
         },
         {
           key: 'revoke',
@@ -149,11 +155,13 @@ export const InvitationsTable: React.FC<InvitationsTableProps> = ({
           tone: 'danger',
           onClick: () => onRevoke(record),
           disabled: isActionPending,
-          hidden: record.status !== BoardInvitationStatus.PENDING,
+          hidden:
+            !canManageInvitation(actorRole, record.role) ||
+            record.status !== BoardInvitationStatus.PENDING,
         },
       ]),
     ],
-    [t, onResend, onRevoke, isResendPending, isActionPending]
+    [t, onResend, onRevoke, isResendPending, isActionPending, actorRole]
   );
 
   return (
