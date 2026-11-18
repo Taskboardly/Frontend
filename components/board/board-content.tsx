@@ -54,7 +54,11 @@ interface BoardContentProps {
   onFiltersChange: (value: BoardFilterValue) => void;
   totalCards: number;
   moveColumns?: (columns: ColumnType[]) => void;
-  moveCardInTheSameColumn?: (cards: CardType[], columnId: EntityId) => void;
+  moveCardInTheSameColumn?: (
+    cardId: EntityId,
+    cards: CardType[],
+    columnId: EntityId
+  ) => void;
   moveCardToDifferentColumn?: (
     cardId: EntityId,
     oldColumnId: EntityId,
@@ -303,7 +307,7 @@ export function BoardContent({
                 ?.cards.filter(isRealCard) ?? [];
 
             if (!haveSameCardPlacement(originalCards, finalCards)) {
-              moveCardInTheSameColumn?.(finalCards, oldColumn.id);
+              moveCardInTheSameColumn?.(activeCardId, finalCards, oldColumn.id);
             }
           }
         }

@@ -83,7 +83,6 @@ function BoardPageContent() {
   // Use the hook to get mutation functions - use board.id for mutations (numeric ID)
   const {
     updateBoardDetail,
-    updateColumnDetails,
     moveCardToDifferentColumn: moveCardToDifferentColumnAPI,
   } = useBoard(board?.id);
 
@@ -194,6 +193,7 @@ function BoardPageContent() {
   };
 
   const moveCardInTheSameColumn = (
+    currentCardId: EntityId,
     dndOrderedCards: Card[],
     columnId: EntityId
   ) => {
@@ -210,9 +210,16 @@ function BoardPageContent() {
     }
     dispatch(updateCurrentActiveBoard(newBoard));
 
-    updateColumnDetails({
-      id: columnId,
-      cards: toPositionPayload(positionedCards),
+    // Đổi thứ tự trong cùng cột đi qua API di chuyển card (ADMIN/PM/MEMBER)
+    // với cột nguồn = cột đích, không qua API sửa cột (chỉ ADMIN/PM) — nếu
+    // không MEMBER sẽ bị 403. BE coi cùng cột là chỉ đổi thứ tự: không ghi lịch
+    // sử, không gửi thông báo. Card đang kéo không được nằm trong prevCards.
+    moveCardToDifferentColumnAPI({
+      currentCardId,
+      prevColumnId: columnId,
+      prevCards: [],
+      nextColumnId: columnId,
+      nextCards: toPositionPayload(positionedCards),
     }).catch(
       rollbackBoard(columns => restoreCardPlacement(columns, previousColumns))
     );
