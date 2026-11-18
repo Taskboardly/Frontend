@@ -9,6 +9,7 @@ import { Select, type SelectValue } from '@/components/ui/select';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { MemberRole } from '@/config/enum';
 import type { BoardMemberRole, UserBoardMember } from '@/config/interface';
+import { getAssignableRoles } from '@/lib/board-permissions';
 
 interface MemberRoleEditPopupProps {
   open: boolean;
@@ -16,6 +17,8 @@ interface MemberRoleEditPopupProps {
   member: UserBoardMember | null;
   onSubmit: (userId: number, role: BoardMemberRole) => Promise<void>;
   isPending: boolean;
+  /** Vai trò của người đang thao tác trên board, để lọc role được phép cấp. */
+  actorRole?: BoardMemberRole | null;
 }
 
 export default function MemberRoleEditPopup({
@@ -24,6 +27,7 @@ export default function MemberRoleEditPopup({
   member,
   onSubmit,
   isPending,
+  actorRole,
 }: MemberRoleEditPopupProps) {
   const { t } = useTranslation();
   const [selectedRole, setSelectedRole] = useState<string>(
@@ -36,24 +40,19 @@ export default function MemberRoleEditPopup({
     }
   }, [open, member]);
 
-  const roleOptions = [
-    {
-      value: MemberRole.MEMBER,
-      label: t('settings.members.roleOptions.member'),
-    },
-    {
-      value: MemberRole.PROJECT_MANAGER,
-      label: t('settings.members.roleOptions.projectManager'),
-    },
-    {
-      value: MemberRole.GUEST,
-      label: t('settings.members.roleOptions.guest'),
-    },
-    {
-      value: MemberRole.ADMINISTRATOR,
-      label: t('settings.members.roleOptions.administrator'),
-    },
-  ];
+  const roleLabels: Record<BoardMemberRole, string> = {
+    [MemberRole.MEMBER]: t('settings.members.roleOptions.member'),
+    [MemberRole.PROJECT_MANAGER]: t(
+      'settings.members.roleOptions.projectManager'
+    ),
+    [MemberRole.GUEST]: t('settings.members.roleOptions.guest'),
+    [MemberRole.ADMINISTRATOR]: t('settings.members.roleOptions.administrator'),
+  };
+  // Chỉ liệt kê role người đang thao tác được phép cấp (PM không cấp ADMIN).
+  const roleOptions = getAssignableRoles(actorRole).map(role => ({
+    value: role,
+    label: roleLabels[role],
+  }));
 
   const handleRoleChange = (value: SelectValue) => {
     setSelectedRole(value as string);
@@ -71,6 +70,8 @@ export default function MemberRoleEditPopup({
   };
 
   const isUnchanged = selectedRole === member?.role;
+  // Vai trò người thao tác đổi / chưa biết → role đang chọn có thể không còn hợp lệ.
+  const isRoleAllowed = roleOptions.some(o => o.value === selectedRole);
   const memberName = member ? member.displayName || member.username : '';
 
   return (
@@ -122,7 +123,7 @@ export default function MemberRoleEditPopup({
           <Button
             type="button"
             variant="primary"
-            disabled={isPending || isUnchanged}
+            disabled={isPending || isUnchanged || !isRoleAllowed}
             onClick={handleSubmit}
           >
             {isPending

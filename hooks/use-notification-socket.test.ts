@@ -15,8 +15,13 @@ vi.mock('@/lib/socket', () => ({
   SOCKET_EVENTS: {},
 }));
 
-const { applyBoardMemberRemoved, boardIdFromPath, FORBIDDEN_PATH } =
-  await import('./use-notification-socket');
+const {
+  applyBoardMemberRemoved,
+  boardIdFromPath,
+  FORBIDDEN_PATH,
+  refreshRoleSourcesIfRoleChanged,
+} = await import('./use-notification-socket');
+const { NotificationType } = await import('@/config/enum');
 const { activeBoardReducer, clearActiveBoardIfMatch } =
   await import('@/redux/activeBoard/activeBoardSlice');
 type Board = import('@/config/interface').Board;
@@ -119,5 +124,34 @@ describe('activeBoard.clearActiveBoardIfMatch', () => {
         clearActiveBoardIfMatch(5)
       ).currentActiveBoard
     ).toBeNull();
+  });
+});
+
+describe('refreshRoleSourcesIfRoleChanged', () => {
+  it('thông báo đổi vai trò → làm mới danh sách dự án và danh sách thành viên', () => {
+    const invalidateQueries = vi.fn();
+    const refreshed = refreshRoleSourcesIfRoleChanged(
+      { type: NotificationType.MEMBER_ROLE_CHANGED },
+      { invalidateQueries }
+    );
+
+    expect(refreshed).toBe(true);
+    expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: ['dashboard-boards'],
+    });
+    expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: ['users', 'board'],
+    });
+  });
+
+  it('thông báo loại khác → không đụng cache vai trò', () => {
+    const invalidateQueries = vi.fn();
+    const refreshed = refreshRoleSourcesIfRoleChanged(
+      { type: NotificationType.CARD_ASSIGNED },
+      { invalidateQueries }
+    );
+
+    expect(refreshed).toBe(false);
+    expect(invalidateQueries).not.toHaveBeenCalled();
   });
 });

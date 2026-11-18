@@ -54,7 +54,7 @@ import {
 import { AiCardActions } from '@/components/ai-assistant/ai-card-actions';
 import { useAppSelector } from '@/redux/hooks';
 import { selectCurrentUser } from '@/redux/user/userSlice';
-import { getRoleFlags } from '@/hooks/use-board-role';
+import { useProjectRole, withFallbackRole } from '@/hooks/use-project-role';
 
 /* ─── Helpers ─── */
 
@@ -190,11 +190,17 @@ export function IssueDetail({ boardId, cardId, onClose }: IssueDetailProps) {
   const { card, isLoading, error, updateCard, isUpdating } =
     useCardDetail(cardId);
   const { versions } = useVersion(boardId, { skip: 0, limit: 100 });
-  const { listUser } = useUserBoard(boardId, { skip: 0, limit: 100 });
-  // Vai trò của người dùng hiện tại trên board (nguồn: danh sách member đã fetch).
+  const { listUser, isLoading: isMembersLoading } = useUserBoard(boardId, {
+    skip: 0,
+    limit: 100,
+  });
+  // Vai trò của người dùng hiện tại trên board: danh sách dự án (đủ mọi thành
+  // viên) trước, danh sách member đã fetch (tối đa 100 người) làm dự phòng.
   const myMember = listUser.items.find(m => m.userId === currentUser?.id);
-  const myBoardRole = myMember?.role ?? null;
-  const { isContributor } = getRoleFlags(myBoardRole);
+  const { isContributor } = withFallbackRole(useProjectRole(boardId), {
+    role: myMember?.role ?? null,
+    isLoading: isMembersLoading,
+  });
   const { columns } = useColumn(boardId);
   const { issueTypes } = useIssueType(boardId);
 

@@ -1,7 +1,19 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-const protectedRoutes = ['/dashboard'];
+// Mọi trang trong khung app đều cần đăng nhập. AuthGuard (client) vẫn là lớp
+// chặn chính; ở đây chuyển về /login ngay từ server để khách chưa đăng nhập
+// không phải tải khung trang rồi mới bị đẩy đi.
+const protectedRoutes = [
+  '/dashboard',
+  '/project',
+  '/notifications',
+  '/settings',
+];
+
+/** Khớp đúng route hoặc route con, không khớp nhầm tiền tố (`/projectx`). */
+const matchesRoute = (pathname: string, route: string) =>
+  pathname === route || pathname.startsWith(`${route}/`);
 
 const guestOnlyRoutes = ['/login', '/register'];
 const publicRoutes = [
@@ -29,7 +41,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const isProtectedRoute = protectedRoutes.some(route =>
-    pathname.startsWith(route)
+    matchesRoute(pathname, route)
   );
   const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route));
 

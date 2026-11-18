@@ -33,6 +33,7 @@ import { useCard } from '@/hooks/use-card';
 import { useColumn } from '@/hooks/use-column';
 import { useUserBoard } from '@/hooks/use-user-board';
 import { useVersion } from '@/hooks/use-version';
+import { useProjectRole } from '@/hooks/use-project-role';
 import type { Card, Column } from '@/config/interface';
 import { HomeGanttChart } from './HomeGanttChart';
 
@@ -84,6 +85,14 @@ export default function ProjectHomePage() {
   });
   const { listUser } = useUserBoard(boardId, { skip: 0, limit: 100 });
   const { versions } = useVersion(boardId, { skip: 0, limit: 100 });
+  const {
+    isReady: isRoleReady,
+    isContributor,
+    isLoading: isRoleLoading,
+  } = useProjectRole(boardId);
+  // Ẩn khi là GUEST và trong lúc còn đang tải vai trò (không chớp nút rồi mới
+  // ẩn); tải xong mà danh sách dự án không có board này thì vẫn hiện, BE chặn.
+  const canCreateIssue = isRoleReady ? isContributor : !isRoleLoading;
 
   const sortedColumns = useMemo<Column[]>(
     () => [...columns].sort((a, b) => (a.position ?? 0) - (b.position ?? 0)),
@@ -226,13 +235,15 @@ export default function ProjectHomePage() {
       title={board?.title ?? t('shell.nav.home')}
       subtitle={board?.boardCode}
       actions={
-        <Link
-          href={`${base}/add-issue`}
-          className={buttonVariants({ size: 'sm' })}
-        >
-          <Plus aria-hidden="true" />
-          {t('shell.nav.newIssue')}
-        </Link>
+        canCreateIssue ? (
+          <Link
+            href={`${base}/add-issue`}
+            className={buttonVariants({ size: 'sm' })}
+          >
+            <Plus aria-hidden="true" />
+            {t('shell.nav.newIssue')}
+          </Link>
+        ) : undefined
       }
     >
       <PaneContent width="full">

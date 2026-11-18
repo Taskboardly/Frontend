@@ -143,9 +143,14 @@ export function AppSidebar({ overlay }: { overlay?: boolean }) {
       : undefined);
   const projectCode = currentBoard?.boardCode ?? '';
   // GUEST chỉ xem: không có mục tạo công việc.
-  const { isReady: isRoleReady, isContributor } = useProjectRole(projectId);
-  // Chỉ ẩn khi đã biết chắc là GUEST, tránh mất nút nếu danh sách dự án chưa có board này.
-  const canCreateIssue = !isRoleReady || isContributor;
+  const {
+    isReady: isRoleReady,
+    isContributor,
+    isLoading: isRoleLoading,
+  } = useProjectRole(projectId);
+  // Ẩn khi là GUEST và trong lúc còn đang tải vai trò (không chớp nút rồi mới
+  // ẩn); tải xong mà danh sách dự án không có board này thì vẫn hiện, BE chặn.
+  const canCreateIssue = isRoleReady ? isContributor : !isRoleLoading;
 
   const base = projectId ? `/project/${projectId}` : '';
   const shownBoards = boards.slice(0, MAX_PROJECTS);

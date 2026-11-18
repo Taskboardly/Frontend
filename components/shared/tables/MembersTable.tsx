@@ -7,10 +7,12 @@ import { useTranslation } from 'react-i18next';
 import { CustomTable, type TableColumn } from '@/components/ui/custome-table';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import {
+  BoardMemberRole,
   EntityId,
   UserBoardMember,
   UsersBoardResponse,
 } from '@/config/interface';
+import { canManageMember } from '@/lib/board-permissions';
 import { actionsColumn, RoleTag } from './settings-table-parts';
 
 export interface MembersTableProps {
@@ -27,6 +29,12 @@ export interface MembersTableProps {
   onRemove?: (member: UserBoardMember) => void;
   /** Chỉ Manager (ADMIN/PM) mới thấy các thao tác sửa role / xoá member. */
   canManage?: boolean;
+  /**
+   * Vai trò và id của người đang xem: ẩn thao tác trên những hàng BE chắc chắn
+   * từ chối (chính mình; PM với thành viên ADMIN).
+   */
+  actorRole?: BoardMemberRole | null;
+  actorUserId?: EntityId | null;
 }
 
 export const MembersTable: React.FC<MembersTableProps> = ({
@@ -41,6 +49,8 @@ export const MembersTable: React.FC<MembersTableProps> = ({
   onEditRole,
   onRemove,
   canManage = false,
+  actorRole,
+  actorUserId,
 }) => {
   const { t } = useTranslation();
 
@@ -91,23 +101,28 @@ export const MembersTable: React.FC<MembersTableProps> = ({
 
     return [
       ...base,
-      actionsColumn<UserBoardMember>(t, record => [
-        {
-          key: 'edit',
-          label: t('settings.members.table.editRole'),
-          icon: <Pencil />,
-          onClick: () => onEditRole?.(record),
-        },
-        {
-          key: 'remove',
-          label: t('settings.members.table.delete'),
-          icon: <UserMinus />,
-          tone: 'danger',
-          onClick: () => onRemove?.(record),
-        },
-      ]),
+      actionsColumn<UserBoardMember>(t, record => {
+        const hidden = !canManageMember(actorRole, actorUserId, record);
+        return [
+          {
+            key: 'edit',
+            label: t('settings.members.table.editRole'),
+            icon: <Pencil />,
+            onClick: () => onEditRole?.(record),
+            hidden,
+          },
+          {
+            key: 'remove',
+            label: t('settings.members.table.delete'),
+            icon: <UserMinus />,
+            tone: 'danger',
+            onClick: () => onRemove?.(record),
+            hidden,
+          },
+        ];
+      }),
     ];
-  }, [t, canManage, onEditRole, onRemove]);
+  }, [t, canManage, actorRole, actorUserId, onEditRole, onRemove]);
 
   return (
     <CustomTable
