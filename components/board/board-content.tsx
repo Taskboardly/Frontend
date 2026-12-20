@@ -16,7 +16,6 @@ import {
   DropAnimation,
   UniqueIdentifier,
 } from '@dnd-kit/core';
-import { arrayMove } from '@dnd-kit/sortable';
 
 import { BoardFilters, type BoardFilterValue } from './board-filters';
 import { ColumnList } from './column-list';
@@ -28,7 +27,6 @@ import type {
   Card as CardType,
   EntityId,
 } from '@/config/interface';
-import { withSequentialPositions } from '@/utils/sorts';
 import { useBoardRole } from '@/hooks/use-board-role';
 import {
   ACTIVE_DRAG_ITEM_TYPE,
@@ -53,7 +51,6 @@ interface BoardContentProps {
   filters: BoardFilterValue;
   onFiltersChange: (value: BoardFilterValue) => void;
   totalCards: number;
-  moveColumns?: (columns: ColumnType[]) => void;
   moveCardInTheSameColumn?: (
     cardId: EntityId,
     cards: CardType[],
@@ -72,7 +69,6 @@ export function BoardContent({
   filters,
   onFiltersChange,
   totalCards,
-  moveColumns,
   moveCardInTheSameColumn,
   moveCardToDifferentColumn,
 }: BoardContentProps) {
@@ -87,7 +83,7 @@ export function BoardContent({
   // GUEST chỉ đọc → không cho kéo-thả card/column (BE cũng chỉ cho Contributor
   // move card). Truyền mảng sensor rỗng để vô hiệu hoá drag. Đổi thứ tự cột
   // chỉ dành cho Manager: `Column` khoá phần kéo của cột với MEMBER.
-  const { isManager, isContributor } = useBoardRole(board?.id);
+  const { isContributor } = useBoardRole(board?.id);
   const sensors = isContributor ? allSensors : [];
 
   const [orderedColumns, setOrderedColumns] = useState<ColumnType[]>([]);
@@ -311,34 +307,6 @@ export function BoardContent({
             }
           }
         }
-
-        // Handle column drag and drop (PUT /boards/:id chỉ cho Manager)
-        if (activeDragItemType === ACTIVE_DRAG_ITEM_TYPE.COLUMN && isManager) {
-          if (active.id !== over.id) {
-            const activeColId = resolveColumnId(active.id);
-            const overColId = resolveColumnId(over.id);
-            if (!activeColId || !overColId) return;
-
-            const oldColumnIndex = orderedColumns.findIndex(
-              c => c.id === activeColId
-            );
-            const newColumnIndex = orderedColumns.findIndex(
-              c => c.id === overColId
-            );
-            if (oldColumnIndex < 0 || newColumnIndex < 0) return;
-
-            const dndOrderedColumns = arrayMove(
-              orderedColumns,
-              oldColumnIndex,
-              newColumnIndex
-            );
-            const positionedColumns =
-              withSequentialPositions(dndOrderedColumns);
-
-            setOrderedColumns(positionedColumns);
-            moveColumns?.(positionedColumns);
-          }
-        }
       } finally {
         resetDragState();
       }
@@ -347,10 +315,8 @@ export function BoardContent({
       activeDragItemType,
       findOrderedColumnByCardId,
       findOrderedColumnByDroppableId,
-      isManager,
       moveCardInTheSameColumn,
       moveCardToDifferentColumn,
-      moveColumns,
       oldColumnWhenDraggingCard,
       orderedColumns,
       resetDragState,

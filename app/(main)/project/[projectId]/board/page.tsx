@@ -36,10 +36,7 @@ import {
   useSearchParams,
 } from 'next/navigation';
 import { toPositionPayload, withSequentialPositions } from '@/utils/sorts';
-import {
-  restoreCardPlacement,
-  restoreColumnPositions,
-} from '@/utils/board-dnd';
+import { restoreCardPlacement } from '@/utils/board-dnd';
 
 /** Tên tham số URL của bộ lọc, trùng với id trường lọc ở IssuesFilter. */
 const FILTER_PARAMS: Record<keyof BoardFilterValue, string> = {
@@ -177,21 +174,6 @@ function BoardPageContent() {
       );
     };
 
-  const moveColumns = (dndOrderedColumns: ColumnType[]) => {
-    const previousColumns = board.columns;
-    const positionedColumns = withSequentialPositions(dndOrderedColumns);
-    const newBoard = cloneDeep(board);
-    newBoard.columns = positionedColumns;
-    dispatch(updateCurrentActiveBoard(newBoard));
-
-    updateBoardDetail({
-      id: board.id,
-      columns: toPositionPayload(positionedColumns),
-    }).catch(
-      rollbackBoard(columns => restoreColumnPositions(columns, previousColumns))
-    );
-  };
-
   const moveCardInTheSameColumn = (
     currentCardId: EntityId,
     dndOrderedCards: Card[],
@@ -264,7 +246,6 @@ function BoardPageContent() {
         filters={filters}
         onFiltersChange={setFilters}
         totalCards={totalCards}
-        moveColumns={moveColumns}
         moveCardInTheSameColumn={moveCardInTheSameColumn}
         moveCardToDifferentColumn={moveCardToDifferentColumn}
       />

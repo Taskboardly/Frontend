@@ -43,22 +43,14 @@ function ColumnHeader({
   column,
   count,
   action,
-  handleProps,
 }: {
   column: ColumnType;
   count: number;
   action?: React.ReactNode;
-  handleProps?: React.HTMLAttributes<HTMLDivElement>;
 }) {
   return (
     <header className="flex items-center gap-2 pb-2 pl-1">
-      <div
-        {...handleProps}
-        className={cn(
-          'flex h-8 min-w-0 flex-1 items-center gap-2 rounded-[8px] pl-1',
-          handleProps && 'cursor-grab active:cursor-grabbing'
-        )}
-      >
+      <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-[8px] pl-1">
         <ColorDot color={column.statusColor} />
         <h3 className="truncate text-sm font-semibold text-ink">
           {column?.title}
@@ -93,23 +85,16 @@ function ColumnBase({ column }: ColumnProps) {
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const board = useSelector(selectCurrentActiveBoard);
-  const { isManager, isContributor } = useBoardRole(board?.id);
+  const { isContributor } = useBoardRole(board?.id);
   const queryClient = useQueryClient();
 
-  // Đổi thứ tự cột = PUT /boards/:id, BE chỉ cho Manager (ADMIN/PM). MEMBER vẫn
-  // kéo được card nên sensor không tắt; chỉ khoá phần kéo của cột, vẫn giữ
-  // droppable để card thả vào cột như cũ.
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({
+  // Thứ tự cột chỉ đổi ở Cài đặt dự án > Trạng thái (kéo hàng trong bảng).
+  // Trên board, cột không kéo được với mọi vai trò; vẫn giữ droppable để thả
+  // card vào cột như cũ.
+  const { setNodeRef, transform, transition, isDragging } = useSortable({
     id: `column-${column.id}`,
     data: column,
-    disabled: { draggable: !isManager, droppable: false },
+    disabled: { draggable: true, droppable: false },
   });
 
   // Đang kéo một thẻ qua cột này → viền accent báo chỗ thả.
@@ -218,7 +203,6 @@ function ColumnBase({ column }: ColumnProps) {
         <ColumnHeader
           column={column}
           count={realCount}
-          handleProps={isManager ? { ...attributes, ...listeners } : undefined}
           action={
             isContributor ? (
               <IconButton

@@ -552,12 +552,14 @@ const vi = {
         template: 'Mẫu công việc',
         delete: 'Xóa',
         empty: 'Không có trạng thái nào.',
+        dragHandle: 'Kéo để đổi thứ tự',
       },
       deleteModal: {
         title: 'Xóa trạng thái',
         content: 'Bạn có chắc chắn muốn xóa trạng thái "{{name}}"?',
         okText: 'Xóa',
       },
+      reorderSuccess: 'Đã cập nhật thứ tự cột.',
       createSuccess: 'Đã thêm cột mới.',
       add: {
         back: 'Quay lại',

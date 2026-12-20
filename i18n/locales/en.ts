@@ -556,12 +556,14 @@ const en = {
         template: 'Issue template',
         delete: 'Delete',
         empty: 'No issue types found.',
+        dragHandle: 'Drag to reorder',
       },
       deleteModal: {
         title: 'Delete status',
         content: 'Are you sure you want to delete the status "{{name}}"?',
         okText: 'Delete',
       },
+      reorderSuccess: 'Column order updated.',
       createSuccess: 'New column added.',
       add: {
         back: 'Back',
