@@ -21,6 +21,14 @@ export interface TableColumn<T = any> {
   children?: TableColumn<T>[];
 }
 
+/** Props của hàng khi thay `<tr>` mặc định bằng rowComponent (vd. hàng kéo thả). */
+export interface CustomTableRowProps<
+  T = any,
+> extends React.HTMLAttributes<HTMLTableRowElement> {
+  record: T;
+  index: number;
+}
+
 export interface CustomTableProps<T = any> {
   columns: TableColumn<T>[];
   dataSource: T[];
@@ -68,6 +76,8 @@ export interface CustomTableProps<T = any> {
     onContextMenu?: (event: React.MouseEvent<HTMLTableRowElement>) => void;
     className?: string;
   };
+  /** Thay `<tr>` mặc định; phải render `<tr>` và truyền tiếp các props nhận được. */
+  rowComponent?: React.ComponentType<CustomTableRowProps<T>>;
   actions?: {
     icon: string;
     title: string;
@@ -181,6 +191,7 @@ const CustomTable = <T extends Record<string, any>>({
   errorText,
   onRetry,
   onRow,
+  rowComponent: RowComponent,
   maxHeight,
   horizontalScroll = true,
   actions,
@@ -398,46 +409,56 @@ const CustomTable = <T extends Record<string, any>>({
                   const rowProps = onRow?.(record, index) || {};
 
                   const hasClick = Boolean(rowProps.onClick);
-                  return (
-                    <tr
-                      key={`${recordKey}-${index}`}
-                      className={cn(
-                        'border-b border-line transition-colors last:border-b-0 hover:bg-fill/70',
-                        rowProps.className,
-                        hasClick && 'cursor-pointer'
-                      )}
-                      onClick={rowProps.onClick}
-                      onDoubleClick={rowProps.onDoubleClick}
-                      onContextMenu={rowProps.onContextMenu}
-                    >
-                      {flattenedColumns.map((column, colIndex) => {
-                        const value = column.dataIndex
-                          ? record[column.dataIndex]
-                          : record;
-                        const cellContent = column.render
-                          ? column.render(value, record, index)
-                          : value;
+                  const trProps = {
+                    className: cn(
+                      'border-b border-line transition-colors last:border-b-0 hover:bg-fill/70',
+                      rowProps.className,
+                      hasClick && 'cursor-pointer'
+                    ),
+                    onClick: rowProps.onClick,
+                    onDoubleClick: rowProps.onDoubleClick,
+                    onContextMenu: rowProps.onContextMenu,
+                  };
+                  const cells = flattenedColumns.map(column => {
+                    const value = column.dataIndex
+                      ? record[column.dataIndex]
+                      : record;
+                    const cellContent = column.render
+                      ? column.render(value, record, index)
+                      : value;
 
-                        return (
-                          <td
-                            key={column.key}
-                            className={cn(
-                              'px-4 py-3 text-sm text-ink',
-                              horizontalScroll && 'whitespace-nowrap',
-                              column.align === 'center' && 'text-center',
-                              column.align === 'right' && 'text-right',
-                              column.className
-                            )}
-                            style={{
-                              minWidth: horizontalScroll
-                                ? column.minWidth || column.width
-                                : undefined,
-                            }}
-                          >
-                            {cellContent as React.ReactNode}
-                          </td>
-                        );
-                      })}
+                    return (
+                      <td
+                        key={column.key}
+                        className={cn(
+                          'px-4 py-3 text-sm text-ink',
+                          horizontalScroll && 'whitespace-nowrap',
+                          column.align === 'center' && 'text-center',
+                          column.align === 'right' && 'text-right',
+                          column.className
+                        )}
+                        style={{
+                          minWidth: horizontalScroll
+                            ? column.minWidth || column.width
+                            : undefined,
+                        }}
+                      >
+                        {cellContent as React.ReactNode}
+                      </td>
+                    );
+                  });
+                  return RowComponent ? (
+                    <RowComponent
+                      key={recordKey}
+                      record={record}
+                      index={index}
+                      {...trProps}
+                    >
+                      {cells}
+                    </RowComponent>
+                  ) : (
+                    <tr key={`${recordKey}-${index}`} {...trProps}>
+                      {cells}
                     </tr>
                   );
                 })

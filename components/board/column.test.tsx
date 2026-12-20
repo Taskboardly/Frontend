@@ -78,24 +78,21 @@ const countDragHandles = (html: string) =>
   html.match(/aria-roledescription="sortable"/g)?.length ?? 0;
 
 describe('Column drag handle by board role', () => {
-  it.each<BoardMemberRole>(['ADMIN', 'PM'])(
-    'lets %s drag the column header and the card',
+  // Thứ tự cột chỉ đổi ở Cài đặt > Trạng thái: header cột không kéo được với
+  // mọi vai trò, card vẫn kéo được với nhóm đóng góp.
+  it.each<BoardMemberRole>(['ADMIN', 'PM', 'MEMBER'])(
+    'keeps the column header static for %s but the card draggable',
     role => {
       const html = render(role);
 
-      expect(html).toContain('cursor-grab active:cursor-grabbing');
-      expect(countDragHandles(html)).toBe(2);
+      expect(html).not.toMatch(/<div[^>]*aria-roledescription="sortable"/);
+      const header = html.match(/<header[\s\S]*?<\/header>/)?.[0] ?? '';
+      expect(header).not.toBe('');
+      expect(header).not.toContain('cursor-grab');
+      expect(countDragHandles(html)).toBe(1);
+      expect(html).toMatch(/<article[^>]*aria-roledescription="sortable"/);
     }
   );
-
-  it('keeps the column header static for MEMBER but the card draggable', () => {
-    const html = render('MEMBER');
-
-    // Header cột không còn là tay nắm; chỉ còn tay nắm của card.
-    expect(html).not.toMatch(/<div[^>]*aria-roledescription="sortable"/);
-    expect(countDragHandles(html)).toBe(1);
-    expect(html).toMatch(/<article[^>]*aria-roledescription="sortable"/);
-  });
 });
 
 describe('Column and card layering when idle', () => {
