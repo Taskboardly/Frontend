@@ -14,6 +14,7 @@ import type {
   AiProposalState,
 } from '@/types/ai-assistant';
 import { ActionCard } from './action-card';
+import { BulkActionCard } from './bulk-action-card';
 import { AiMark } from './ai-mark';
 import { CardChipList } from './card-chip-list';
 
@@ -25,7 +26,11 @@ interface MessageListProps {
   boardId: EntityId;
   messages: AiChatMessage[];
   isStreaming: boolean;
-  onApply: (messageId: string, state: AiProposalState) => void;
+  onApply: (
+    messageId: string,
+    state: AiProposalState,
+    selectedKeys?: string[]
+  ) => void;
   onCancel: (messageId: string, state: AiProposalState) => void;
   onRetryProposal: (messageId: string, state: AiProposalState) => void;
   onRetry: () => void;
@@ -271,6 +276,16 @@ function Block({
         />
       );
     case 'proposal':
+      if (block.state.proposal.items?.length) {
+        return (
+          <BulkActionCard
+            boardId={boardId}
+            state={block.state}
+            onApply={keys => onApply(messageId, block.state, keys)}
+            onCancel={() => onCancel(messageId, block.state)}
+          />
+        );
+      }
       return (
         <ActionCard
           boardId={boardId}

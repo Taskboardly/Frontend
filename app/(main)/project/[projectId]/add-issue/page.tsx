@@ -5,7 +5,13 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, Eye, EyeOff } from 'lucide-react';
 import { MarkdownEditor } from '@/components/ui/markdown-editor';
-import { AiSuggestDescriptionButton } from '@/components/ai-assistant/ai-suggest-description-button';
+import {
+  AiDescribeButton,
+  AiFillAssist,
+  AiSimilarCardsHint,
+  type AiAssistPatch,
+} from '@/components/ai-assistant/ai-card-assist';
+import type { AiSimilarCard } from '@/types/ai-assistant';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Group } from '@/components/ui/surface';
@@ -393,6 +399,17 @@ export default function AddIssuePage() {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
+  /** Điền các gợi ý AI người dùng đã chọn vào form. */
+  const handleAiApply = (patch: AiAssistPatch) => {
+    setFormData(prev => ({ ...prev, ...patch }));
+  };
+  const [aiDuplicates, setAiDuplicates] = useState<AiSimilarCard[] | null>(
+    null
+  );
+  useEffect(() => {
+    setAiDuplicates(null);
+  }, [formData.title]);
+
   const handleAssignToMyself = () => {
     if (!currentUser?.id) return;
     handleChange('assignee', String(currentUser.id));
@@ -667,6 +684,34 @@ export default function AddIssuePage() {
               )}
             </div>
 
+            {/* AI: card tương tự (đang tạo mới) + điền giúp các trường */}
+            {!isEditMode && (
+              <AiSimilarCardsHint
+                boardId={boardId}
+                title={formData.title}
+                description={formData.description}
+                override={aiDuplicates}
+              />
+            )}
+            <AiFillAssist
+              boardId={boardId}
+              title={formData.title}
+              description={formData.description}
+              excludeCardId={isEditMode ? editCard?.id : undefined}
+              current={{
+                description: formData.description,
+                issueType: formData.issueType,
+                priority: formData.priority,
+                assignee: formData.assignee,
+                estimatedHours: formData.estimatedHours,
+              }}
+              issueTypeOptions={ISSUE_TYPE_OPTIONS}
+              priorityOptions={PRIORITY_OPTIONS}
+              userOptions={USER_OPTIONS}
+              onApply={handleAiApply}
+              onDuplicates={isEditMode ? undefined : setAiDuplicates}
+            />
+
             {/* Description */}
             <Group
               title={t('addIssue.label.description')}
@@ -679,7 +724,13 @@ export default function AddIssuePage() {
                 onChange={value => handleChange('description', value)}
                 placeholder={t('addIssue.placeholder.description')}
                 headerActions={
-                  <AiSuggestDescriptionButton title={formData.title} />
+                  <AiDescribeButton
+                    boardId={boardId}
+                    title={formData.title}
+                    description={formData.description}
+                    excludeCardId={isEditMode ? editCard?.id : undefined}
+                    onChange={value => handleChange('description', value)}
+                  />
                 }
               />
             </Group>

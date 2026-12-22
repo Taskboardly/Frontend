@@ -17,7 +17,29 @@ export interface AiCardSummary {
   isDone: boolean;
 }
 
-export type AiProposalType = 'create_card' | 'update_card' | 'delete_card';
+export type AiProposalType =
+  | 'create_card'
+  | 'update_card'
+  | 'delete_card'
+  /** Hàng loạt: chi tiết ở `items`, mỗi dòng áp dụng như một đề xuất lẻ. */
+  | 'create_cards'
+  | 'update_cards';
+
+export interface AiProposalItem {
+  key: string;
+  type: 'create_card' | 'update_card';
+  payload: Record<string, unknown>;
+  card?: AiCardSummary;
+  fields: AiProposalField[];
+}
+
+export interface AiProposalItemResult {
+  key: string;
+  status: 'applied' | 'failed' | 'skipped';
+  cardId?: EntityId;
+  cardCode?: string;
+  error?: string;
+}
 
 export interface AiProposalField {
   key: string;
@@ -32,6 +54,7 @@ export interface AiProposal {
   payload: Record<string, unknown>;
   card?: AiCardSummary;
   fields: AiProposalField[];
+  items?: AiProposalItem[];
   reason?: string;
 }
 
@@ -78,6 +101,10 @@ export interface AiAppliedAction {
   cardId?: EntityId;
   cardCode?: string;
   error?: string;
+  /** Đề xuất hàng loạt. */
+  cardCodes?: string[];
+  failedCount?: number;
+  skippedCount?: number;
 }
 
 export interface AiChatRequest {
@@ -121,6 +148,7 @@ export interface AiProposalPatch {
   resultCardId?: EntityId;
   resultCardCode?: string;
   error?: string;
+  itemResults?: AiProposalItemResult[];
 }
 
 /* ─── UI model (cũng là shape lưu trong `ai_messages.blocks`) ─── */
@@ -138,6 +166,7 @@ export interface AiProposalState {
   resultCardId?: EntityId;
   resultCardCode?: string;
   error?: string;
+  itemResults?: AiProposalItemResult[];
 }
 
 export type AiMessageBlock =
@@ -164,4 +193,51 @@ export interface AiChatMessage {
   blocks: AiMessageBlock[];
   createdAt: number;
   streaming?: boolean;
+}
+
+/* ─── Gợi ý khi tạo card (POST /ai/suggest-card, /ai/similar-cards) ─── */
+
+export type AiSuggestField =
+  | 'description'
+  | 'issueType'
+  | 'priority'
+  | 'assignee'
+  | 'estimatedHours';
+
+export interface AiSimilarCard {
+  cardId: EntityId;
+  cardCode: string;
+  title: string;
+  status: string;
+  isDone: boolean;
+  score: number;
+}
+
+export interface AiSimilarCardsResponse {
+  method: 'semantic' | 'lexical';
+  items: AiSimilarCard[];
+}
+
+export interface AiCardSuggestion {
+  description?: string | null;
+  issueTypeId?: EntityId | null;
+  priority?: number | null;
+  assigneeUserId?: EntityId | null;
+  estimatedHours?: string | null;
+  reasoning: string;
+}
+
+export interface AiSuggestCardRequest {
+  boardId: EntityId;
+  title: string;
+  description?: string;
+  excludeCardId?: EntityId;
+  fields?: AiSuggestField[];
+}
+
+export interface AiSuggestCardResponse {
+  suggestion: AiCardSuggestion;
+  duplicates: AiSimilarCard[];
+  method: 'semantic' | 'lexical';
+  model: string;
 }
