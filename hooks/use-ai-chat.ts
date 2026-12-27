@@ -18,6 +18,8 @@ import type {
   AiChatContext,
   AiChatMessage,
   AiMessageBlock,
+  AiProposalItem,
+  AiProposalItemResult,
   AiProposalPatch,
   AiProposalState,
   AiStoredMessage,
@@ -449,9 +451,139 @@ export const useAiChat = (boardId?: EntityId, options?: UseAiChatOptions) => {
     queryClient.invalidateQueries({ queryKey: ['boards'] });
   }, [queryClient]);
 
+  /**
+   * Đề xuất hàng loạt: áp dụng tuần tự từng dòng được chọn qua REST hiện có
+   * (BE kiểm quyền từng request như khi người dùng tự thao tác). Dòng lỗi
+   * không chặn dòng khác; bấm lại chỉ chạy các dòng chưa thành công.
+   */
+  const applyBulkProposal = useCallback(
+    async (
+      messageId: string,
+      state: AiProposalState,
+      selectedKeys: string[]
+    ) => {
+      if (state.status !== 'pending' && state.status !== 'failed') return;
+      const { proposal } = state;
+      const items = proposal.items ?? [];
+      const results = new Map<string, AiProposalItemResult>(
+        (state.itemResults ?? []).map(result => [result.key, result])
+      );
+      const selected = new Set(selectedKeys);
+      for (const item of items) {
+        if (
+          !selected.has(item.key) &&
+          results.get(item.key)?.status !== 'applied'
+        ) {
+          results.set(item.key, { key: item.key, status: 'skipped' });
+        }
+      }
+      const snapshot = () => items.flatMap(item => results.get(item.key) ?? []);
+      setProposalState(messageId, proposal.id, {
+        status: 'applying',
+        error: undefined,
+        itemResults: snapshot(),
+      });
+
+      const applyItem = async (item: AiProposalItem) => {
+        if (item.type === 'create_card') {
+          const created = (await BoardService.createNewCard(
+            item.payload as unknown as CreateNewCardRequest
+          )) as Card;
+          return { cardId: created?.id, cardCode: created?.cardCode };
+        }
+        const payload = item.payload as {
+          cardId: EntityId;
+          changes: UpdateCardRequest;
+        };
+        const updated = await CardService.update(
+          payload.cardId,
+          payload.changes
+        );
+        return {
+          cardId: updated?.id ?? payload.cardId,
+          cardCode: updated?.cardCode ?? item.card?.cardCode,
+        };
+      };
+
+      for (const item of items) {
+        if (
+          !selected.has(item.key) ||
+          results.get(item.key)?.status === 'applied'
+        ) {
+          continue;
+        }
+        try {
+          const done = await applyItem(item);
+          results.set(item.key, { key: item.key, status: 'applied', ...done });
+        } catch (error) {
+          results.set(item.key, {
+            key: item.key,
+            status: 'failed',
+            error:
+              typeof error === 'string'
+                ? error
+                : error instanceof Error
+                  ? error.message
+                  : t('aiAssistant.error.generic'),
+          });
+        }
+        setProposalState(messageId, proposal.id, { itemResults: snapshot() });
+      }
+
+      const itemResults = snapshot();
+      const applied = itemResults.filter(result => result.status === 'applied');
+      const failed = itemResults.filter(result => result.status === 'failed');
+      const skipped = itemResults.filter(result => result.status === 'skipped');
+      const status = failed.length > 0 ? 'failed' : 'applied';
+      const error = failed.length
+        ? failed
+            .map(result => result.error)
+            .filter(Boolean)
+            .join('; ')
+            .slice(0, 480)
+        : undefined;
+
+      setProposalState(messageId, proposal.id, { status, itemResults, error });
+      persistProposal(proposal.id, { status, itemResults, error });
+      pendingActionsRef.current = pendingActionsRef.current.filter(
+        action => action.proposalId !== proposal.id
+      );
+      pendingActionsRef.current.push({
+        proposalId: proposal.id,
+        type: proposal.type,
+        result: applied.length > 0 ? 'applied' : 'failed',
+        cardCodes: applied.flatMap(result => result.cardCode ?? []),
+        failedCount: failed.length,
+        skippedCount: skipped.length,
+        error,
+      });
+      if (applied.length > 0) {
+        invalidateCards();
+        toastHelpers.success({
+          description: t(`aiAssistant.proposal.toast.${proposal.type}`, {
+            count: applied.length,
+          }),
+        });
+      }
+    },
+    [invalidateCards, persistProposal, setProposalState, t]
+  );
+
   /** Người dùng bấm "Áp dụng": FE gọi REST hiện có, LLM không ghi trực tiếp. */
   const applyProposal = useCallback(
-    async (messageId: string, state: AiProposalState) => {
+    async (
+      messageId: string,
+      state: AiProposalState,
+      selectedKeys?: string[]
+    ) => {
+      if (state.proposal.items?.length) {
+        await applyBulkProposal(
+          messageId,
+          state,
+          selectedKeys ?? state.proposal.items.map(item => item.key)
+        );
+        return;
+      }
       if (state.status !== 'pending') return;
       const { proposal } = state;
       setProposalState(messageId, proposal.id, { status: 'applying' });
@@ -477,7 +609,7 @@ export const useAiChat = (boardId?: EntityId, options?: UseAiChatOptions) => {
           );
           resultCardId = updated?.id ?? payload.cardId;
           resultCardCode = updated?.cardCode ?? proposal.card?.cardCode;
-        } else {
+        } else if (proposal.type === 'delete_card') {
           const payload = proposal.payload as { cardId: EntityId };
           await CardService.delete(payload.cardId);
           resultCardId = payload.cardId;
@@ -527,7 +659,7 @@ export const useAiChat = (boardId?: EntityId, options?: UseAiChatOptions) => {
         });
       }
     },
-    [invalidateCards, persistProposal, setProposalState, t]
+    [applyBulkProposal, invalidateCards, persistProposal, setProposalState, t]
   );
 
   const cancelProposal = useCallback(

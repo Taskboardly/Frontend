@@ -3,6 +3,7 @@ import {
   sendDelete,
   sendGet,
   sendPatch,
+  sendPost,
 } from '@/utils/authorizeAxios';
 import { authorizationHeader } from '@/lib/auth-token';
 import { API_ROOT } from '@/utils/constants';
@@ -13,6 +14,9 @@ import type {
   AiConversationListResponse,
   AiProposalPatch,
   AiProposalState,
+  AiSimilarCardsResponse,
+  AiSuggestCardRequest,
+  AiSuggestCardResponse,
 } from '@/types/ai-assistant';
 
 export class AiHttpError extends Error {
@@ -111,5 +115,21 @@ export const AiService = {
       `${API_ROOT}/v1/ai/conversations/${conversationId}/proposals/${encodeURIComponent(proposalId)}`,
       patch
     );
+  },
+
+  /** Card có thể trùng với card đang soạn (không tốn hạn mức AI). */
+  similarCards: async (
+    request: Omit<AiSuggestCardRequest, 'fields'>
+  ): Promise<AiSimilarCardsResponse> => {
+    return await sendPost(`${API_ROOT}/v1/ai/similar-cards`, request, {
+      silentError: true,
+    });
+  },
+
+  /** AI gợi ý mô tả, loại, ưu tiên, người làm, giờ ước tính cho card mới. */
+  suggestCard: async (
+    request: AiSuggestCardRequest
+  ): Promise<AiSuggestCardResponse> => {
+    return await sendPost(`${API_ROOT}/v1/ai/suggest-card`, request);
   },
 };

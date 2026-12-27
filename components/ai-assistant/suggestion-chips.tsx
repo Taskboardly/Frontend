@@ -10,7 +10,8 @@ interface SuggestionChipsProps {
 }
 
 const SUGGESTIONS: { key: string; writeOnly?: boolean }[] = [
-  { key: 'stats' },
+  { key: 'weekly' },
+  { key: 'risks' },
   { key: 'overdue' },
   { key: 'mine' },
   { key: 'create', writeOnly: true },

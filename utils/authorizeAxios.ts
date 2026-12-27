@@ -1,4 +1,4 @@
-import axios, { AxiosError } from 'axios';
+import axios, { AxiosError, AxiosRequestConfig } from 'axios';
 import { toastHelpers } from '@/hooks/use-toast';
 import { API_ROOT } from '@/utils/constants';
 import {
@@ -209,7 +209,10 @@ authorizedAxiosInstance.interceptors.response.use(
     }
 
     // Dùng toastify để hiển thị bất kể mọi mã lỗi lên trên màn hình - Ngoại trừ mã 410 - phục vụ việc tự động refresh lại token
-    if (response?.status !== 410) {
+    // `silentError`: caller tự xử lý lỗi (vd kiểm tra card trùng chạy nền).
+    const silent = (config as { silentError?: boolean } | undefined)
+      ?.silentError;
+    if (response?.status !== 410 && !silent) {
       toastHelpers.error({ description: errorMessage });
     }
 
@@ -238,8 +241,16 @@ export const sendGet = async (path: string, params: any = {}) => {
   return unwrapItem(res.data);
 };
 
-export const sendPost = async (path: string, params?: any) => {
-  const res = await authorizedAxiosInstance.post(path, params);
+export const sendPost = async (
+  path: string,
+  params?: any,
+  options: { silentError?: boolean } = {}
+) => {
+  const res = await authorizedAxiosInstance.post(
+    path,
+    params,
+    options as AxiosRequestConfig
+  );
   return unwrapItem(res.data);
 };
 
