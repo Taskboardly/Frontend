@@ -85,6 +85,29 @@ export interface CardListResponse {
   items: Card[];
 }
 
+export type DueCardsScope = 'all' | 'mine';
+
+export interface DueCardsParams {
+  /** Số ngày tới tính từ hôm nay (BE: 0–30, mặc định 7) */
+  days?: number;
+  scope?: DueCardsScope;
+  limit?: number;
+}
+
+export interface DueCard extends Card {
+  /** Số ngày còn lại tới hạn: âm = quá hạn, 0 = hôm nay */
+  daysLeft: number;
+}
+
+export interface DueCardsResponse {
+  /** YYYY-MM-DD theo timezone của BE */
+  today: string;
+  days: number;
+  total: number;
+  counts: { overdue: number; today: number; upcoming: number };
+  items: DueCard[];
+}
+
 export interface Column {
   id: EntityId;
   boardId: EntityId;

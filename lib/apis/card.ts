@@ -4,6 +4,8 @@ import type {
   Card,
   CardListParams,
   CardListResponse,
+  DueCardsParams,
+  DueCardsResponse,
   EntityId,
   UpdateCardRequest,
 } from '@/config/interface';
@@ -14,6 +16,14 @@ export const CardService = {
     params?: CardListParams
   ): Promise<CardListResponse> => {
     return await sendGet(`${API_ROOT}/v1/boards/${boardId}/cards`, params);
+  },
+
+  /** Card sắp đến hạn / quá hạn (chưa ở cột cuối) cho trang chủ dự án. */
+  getDue: async (
+    boardId: EntityId,
+    params?: DueCardsParams
+  ): Promise<DueCardsResponse> => {
+    return await sendGet(`${API_ROOT}/v1/boards/${boardId}/cards/due`, params);
   },
 
   getDetail: async (cardId: EntityId): Promise<Card> => {
