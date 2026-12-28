@@ -220,7 +220,7 @@ export const DetailsCard: React.FC<DetailsCardProps> = ({
     reporterRaw || reporterId ? resolveUser(reporterRaw, reporterId) : null;
   const reporterAvatar =
     reporterRaw && typeof reporterRaw !== 'number' ? reporterRaw.avatar : null;
-  const dueOverdue = isOverdue(card.dueDate);
+  const dueOverdue = isOverdue(card.dueDate, card.column?.title);
 
   // Placeholder của từng ô chọn (dùng chung key với trang tạo issue)
   const SELECT_PLACEHOLDER: Record<string, string> = {

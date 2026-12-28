@@ -26,6 +26,8 @@ import { DueDatePicker } from './due-date-picker';
 
 interface CardProps {
   card: CardType;
+  /** Tên cột đang chứa thẻ: thẻ ở cột đã xong không bị tô đỏ quá hạn. */
+  statusTitle?: string;
 }
 
 interface CardInnerProps {
@@ -145,8 +147,9 @@ const StaticDueDate = memo(function StaticDueDate({
 
 const InteractiveCardInner = memo(function InteractiveCardInner({
   card,
+  statusTitle,
 }: CardProps) {
-  const overdue = isOverdue(card.dueDate);
+  const overdue = isOverdue(card.dueDate, statusTitle);
   const { assign, setDueDate, isUpdating } = useCardQuickUpdate(card);
   // GUEST chỉ xem: không gán người, không đổi hạn ngay trên thẻ (BE cũng chặn).
   const { isContributor } = useBoardRole(card.boardId);
@@ -181,8 +184,11 @@ const InteractiveCardInner = memo(function InteractiveCardInner({
   );
 });
 
-export const CardPreview = memo(function CardPreview({ card }: CardProps) {
-  const overdue = isOverdue(card.dueDate);
+export const CardPreview = memo(function CardPreview({
+  card,
+  statusTitle,
+}: CardProps) {
+  const overdue = isOverdue(card.dueDate, statusTitle);
 
   return (
     <div
@@ -206,7 +212,7 @@ export const CardPreview = memo(function CardPreview({ card }: CardProps) {
 const INTERACTIVE_SELECTOR =
   'a, button, input, textarea, [role="dialog"], [data-no-dnd]';
 
-function CardBase({ card }: CardProps) {
+function CardBase({ card, statusTitle }: CardProps) {
   const router = useRouter();
   const detailModal = useCardDetailModal();
   const {
@@ -264,7 +270,7 @@ function CardBase({ card }: CardProps) {
         isDragging && 'border-accent ring-[3px] ring-accent-soft'
       )}
     >
-      <InteractiveCardInner card={card} />
+      <InteractiveCardInner card={card} statusTitle={statusTitle} />
     </article>
   );
 }

@@ -174,6 +174,10 @@ export const EditableMetadata: React.FC<EditFormFieldsProps> = ({
   errors,
 }) => {
   const { t } = useTranslation();
+  const statusLabel = statusOptions.find(
+    option => option.value === formData.columnId
+  )?.label;
+  const statusTitle = typeof statusLabel === 'string' ? statusLabel : undefined;
   const errorHint = (field: keyof EditFormData) =>
     errors?.[field] ? (
       <span className="text-[13px] text-danger">{errors[field]}</span>
@@ -270,7 +274,7 @@ export const EditableMetadata: React.FC<EditFormFieldsProps> = ({
           onChange={e => onChange('dueDate', e.target.value)}
           className={cn(
             ROW_PICKER_CLASS,
-            isOverdue(formData.dueDate) && OVERDUE_PICKER_CLASS
+            isOverdue(formData.dueDate, statusTitle) && OVERDUE_PICKER_CLASS
           )}
         />
       </MetaRow>

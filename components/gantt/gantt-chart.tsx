@@ -167,7 +167,7 @@ export function GanttChart({
               colorClass={colorTagClass(card.issueType?.statusColor)}
               statusColor={card.column?.statusColor}
               selected={selected}
-              overdue={isOverdue(card.dueDate)}
+              overdue={isOverdue(card.dueDate, card.column?.title)}
               onOpen={open}
             />
           ) : (

@@ -251,7 +251,7 @@ export function HomeGanttChart({
                       title={`${task.cardCode ?? ''} ${task.title ?? ''} · ${span.start.format('DD/MM')} – ${span.end.format('DD/MM/YYYY')}`}
                       colorClass={colorTagClass(task.issueType?.statusColor)}
                       statusColor={task.column?.statusColor}
-                      overdue={isOverdue(task.dueDate)}
+                      overdue={isOverdue(task.dueDate, task.column?.title)}
                       onOpen={open}
                     />
                   </div>

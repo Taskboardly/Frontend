@@ -417,7 +417,10 @@ export function BoardContent({
             <ColumnPreview column={activeDragItemData as ColumnType} />
           )}
           {activeDragItemType === ACTIVE_DRAG_ITEM_TYPE.CARD && (
-            <CardPreview card={activeDragItemData as CardType} />
+            <CardPreview
+              card={activeDragItemData as CardType}
+              statusTitle={oldColumnWhenDraggingCard?.title}
+            />
           )}
         </DragOverlay>
       </DndContext>

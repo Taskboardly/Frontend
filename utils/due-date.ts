@@ -1,11 +1,25 @@
 import dayjs from 'dayjs';
 
+/** Cùng mẫu với DONE_LIKE_PATTERN ở BE (board-context.service.ts); sửa thì sửa cả hai. */
+const DONE_LIKE_PATTERN =
+  /\b(done|closed?|complete[d]?|finish(ed)?|resolved|released|shipped)\b|hoàn thành|đã xong|đóng/i;
+
+/** Trạng thái (tên cột) được coi là đã xong, vd. Resolved, Closed. */
+export const isDoneStatus = (statusTitle?: string | null): boolean =>
+  !!statusTitle && DONE_LIKE_PATTERN.test(statusTitle);
+
 /**
  * Due date được coi là quá hạn khi đã qua hết ngày đó so với thời điểm hiện tại
- * (dayjs() = now). Dùng chung cho mọi màn để giao diện đồng bộ.
+ * (dayjs() = now) và công việc chưa ở trạng thái đã xong. Dùng chung cho mọi màn
+ * để giao diện đồng bộ.
  */
-export const isOverdue = (value?: string | number | null): boolean =>
-  !!value && dayjs(value).endOf('day').isBefore(dayjs());
+export const isOverdue = (
+  value?: string | number | null,
+  statusTitle?: string | null
+): boolean =>
+  !!value &&
+  !isDoneStatus(statusTitle) &&
+  dayjs(value).endOf('day').isBefore(dayjs());
 
 /** Bôi đỏ due date quá hạn ở dạng text (bảng, header chi tiết, preview...). */
 export const OVERDUE_TEXT_CLASS = 'font-semibold text-danger';

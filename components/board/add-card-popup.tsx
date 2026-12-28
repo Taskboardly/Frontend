@@ -98,6 +98,9 @@ export const AddCardPopup: React.FC<AddCardPopupProps> = ({
   };
 
   // Options from hooks and enums
+  const statusTitle = columns.find(
+    column => String(column.id) === formData.status
+  )?.title;
   const statusOptions = columns.map(column => ({
     value: String(column.id),
     label: <ColorTag color={column.statusColor}>{column.title}</ColorTag>,
@@ -219,7 +222,11 @@ export const AddCardPopup: React.FC<AddCardPopupProps> = ({
             label={t('column.addNewCard.popup.dueDateLabel')}
             value={formData.dueDate || ''}
             onChange={e => updateField('dueDate', e.target.value)}
-            className={isOverdue(formData.dueDate) ? OVERDUE_INPUT_CLASS : ''}
+            className={
+              isOverdue(formData.dueDate, statusTitle)
+                ? OVERDUE_INPUT_CLASS
+                : ''
+            }
           />
         </div>
 

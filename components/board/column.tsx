@@ -74,7 +74,7 @@ export const ColumnPreview = memo(function ColumnPreview({
       <ColumnHeader column={column} count={realCards.length} />
       <div className="flex min-h-[40px] flex-1 flex-col gap-2 overflow-hidden px-0.5 pb-0.5">
         {realCards.map(card => (
-          <CardPreview key={card.id} card={card} />
+          <CardPreview key={card.id} card={card} statusTitle={column.title} />
         ))}
       </div>
     </div>
@@ -218,7 +218,11 @@ function ColumnBase({ column }: ColumnProps) {
         />
 
         {/* List Cards */}
-        <CardList cards={orderedCards} columnId={column.id} />
+        <CardList
+          cards={orderedCards}
+          columnId={column.id}
+          statusTitle={column.title}
+        />
 
         {isContributor && (
           <button
