@@ -113,6 +113,8 @@ export interface Column {
   boardId: EntityId;
   title: string;
   position: number;
+  /** Cột có sẵn khi tạo dự án: BE từ chối xoá (CANNOT_DELETE_DEFAULT_COLUMN). */
+  isDefault?: boolean;
   cards: Card[];
   statusColor?: string;
   _count?: {

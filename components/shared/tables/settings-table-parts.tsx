@@ -19,6 +19,8 @@ export interface RowAction {
   icon: React.ReactNode;
   onClick: () => void;
   disabled?: boolean;
+  /** Lý do bị khoá: có giá trị thì nút bị vô hiệu hoá và hover hiện lý do. */
+  disabledReason?: string;
   hidden?: boolean;
   /** danger = hành động phá huỷ (xoá, thu hồi): hover chuyển đỏ */
   tone?: 'default' | 'danger';
@@ -34,25 +36,43 @@ export function RowActions({ actions }: { actions: RowAction[] }) {
 
   return (
     <div className="flex items-center justify-end gap-0.5">
-      {visible.map(action => (
-        <IconButton
-          key={action.key}
-          aria-label={action.label}
-          disabled={action.disabled}
-          onClick={event => {
-            event.stopPropagation();
-            action.onClick();
-          }}
-          className={cn(
-            'text-muted [&_svg]:size-4',
-            action.tone === 'danger'
-              ? 'hover:bg-danger-soft hover:text-danger'
-              : 'hover:text-ink'
-          )}
-        >
-          {action.icon}
-        </IconButton>
-      ))}
+      {visible.map(action => {
+        const { disabledReason } = action;
+        const button = (
+          <IconButton
+            key={action.key}
+            aria-label={
+              disabledReason
+                ? `${action.label} (${disabledReason})`
+                : action.label
+            }
+            disabled={action.disabled || Boolean(disabledReason)}
+            onClick={event => {
+              event.stopPropagation();
+              action.onClick();
+            }}
+            className={cn(
+              'text-muted [&_svg]:size-4',
+              action.tone === 'danger'
+                ? 'hover:bg-danger-soft hover:text-danger'
+                : 'hover:text-ink'
+            )}
+          >
+            {action.icon}
+          </IconButton>
+        );
+        if (!disabledReason) return button;
+        // Nút disabled có pointer-events-none nên title phải đặt ở lớp bọc.
+        return (
+          <span
+            key={action.key}
+            title={disabledReason}
+            className="inline-flex cursor-not-allowed"
+          >
+            {button}
+          </span>
+        );
+      })}
     </div>
   );
 }

@@ -568,7 +568,7 @@ const vi = {
     },
     statuses: {
       heading: 'Quản lý trạng thái',
-      hint: 'Cấu hình trạng thái cho quy trình làm việc.',
+      hint: 'Cấu hình trạng thái cho quy trình làm việc. Không xóa được trạng thái mặc định.',
       actions: {
         add: 'Thêm trạng thái',
       },
@@ -584,6 +584,7 @@ const vi = {
         template: 'Mẫu công việc',
         delete: 'Xóa',
         empty: 'Không có trạng thái nào.',
+        defaultLocked: 'Không thể xóa trạng thái mặc định',
         dragHandle: 'Kéo để đổi thứ tự',
       },
       deleteModal: {
