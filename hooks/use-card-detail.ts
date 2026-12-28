@@ -21,6 +21,8 @@ export const useCardDetail = (cardId?: EntityId) => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['card-detail', cardId] });
       queryClient.invalidateQueries({ queryKey: ['cards'] });
+      // Mỗi lần sửa, BE ghi lịch sử thành comment SYSTEM → tải lại Activity.
+      queryClient.invalidateQueries({ queryKey: ['comments', cardId] });
     },
   });
 

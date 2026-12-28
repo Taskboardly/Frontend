@@ -20,6 +20,7 @@ import {
   DAY_WIDTH,
   barGeometry,
   buildTicks,
+  toGanttLocale,
   getCardSpan,
   getVersionSpan,
   isWeekend,
@@ -69,11 +70,12 @@ export function GanttChart({
   onOpen,
   className,
 }: GanttChartProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = toGanttLocale(i18n.language);
   const dayWidth = DAY_WIDTH[scale];
   const { majors, minors } = useMemo(
-    () => buildTicks(range, scale),
-    [range, scale]
+    () => buildTicks(range, scale, locale),
+    [range, scale, locale]
   );
   const totalWidth = LABEL_WIDTH + range.totalDays * dayWidth;
   const todayVisible =
@@ -292,7 +294,9 @@ export function GanttChart({
                     return (
                       <div
                         key={tick.index}
-                        title={tick.date.format('ddd DD/MM/YYYY')}
+                        title={tick.date
+                          .locale(locale)
+                          .format('ddd DD/MM/YYYY')}
                         className={cn(
                           'absolute inset-y-0 flex items-center',
                           scale === 'week'

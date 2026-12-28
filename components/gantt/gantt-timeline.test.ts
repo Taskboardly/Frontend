@@ -109,6 +109,26 @@ describe('buildTicks', () => {
     expect(majors.reduce((sum, m) => sum + m.span, 0)).toBe(range.totalDays);
     expect(majors[0].index).toBe(0);
   });
+
+  it('keeps month labels in the UI language when dayjs is set to ja globally', () => {
+    const previous = dayjs.locale();
+    dayjs.locale('ja');
+    try {
+      const jan = buildRange({
+        spans: [],
+        today: dayjs('2027-01-15'),
+        scale: 'quarter',
+      });
+      const en = buildTicks(jan, 'quarter').majors.map(m => m.label);
+      expect(en).toContain('Jan 2027');
+      expect(en.join(' ')).not.toMatch(/月/);
+      const vi = buildTicks(jan, 'quarter', 'vi').majors.map(m => m.label);
+      expect(vi.join(' ')).not.toMatch(/月/);
+      expect(vi.some(label => label.includes('2027'))).toBe(true);
+    } finally {
+      dayjs.locale(previous);
+    }
+  });
 });
 
 describe('grouping and sorting', () => {

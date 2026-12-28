@@ -1,4 +1,5 @@
 import dayjs, { type Dayjs } from 'dayjs';
+import 'dayjs/locale/vi';
 
 import type { Card, EntityId, Version } from '@/config/interface';
 
@@ -154,11 +155,23 @@ export interface GanttTick {
   date: Dayjs;
 }
 
+export type GanttLocale = 'en' | 'vi';
+
+/** Ngôn ngữ của nhãn ngày theo ngôn ngữ giao diện (mặc định tiếng Anh). */
+export const toGanttLocale = (language?: string): GanttLocale =>
+  language?.startsWith('vi') ? 'vi' : 'en';
+
 /**
  * Hai hàng nhãn của header: hàng trên là tháng, hàng dưới là ngày (thang tuần)
  * hoặc tuần bắt đầu Thứ Hai (thang tháng / quý).
+ * Nhãn tháng format theo `locale` của instance: các picker gọi
+ * `dayjs.locale('ja')` toàn cục, không cố định thì header thành "1月".
  */
-export const buildTicks = (range: GanttRange, scale: GanttScale) => {
+export const buildTicks = (
+  range: GanttRange,
+  scale: GanttScale,
+  locale: GanttLocale = 'en'
+) => {
   const { startDay, totalDays } = range;
   const endExclusive = startDay.add(totalDays, 'day');
 
@@ -172,7 +185,9 @@ export const buildTicks = (range: GanttRange, scale: GanttScale) => {
       majors.push({
         index: from,
         span: to - from,
-        label: cursor.format(cursor.month() === 0 ? 'MMM YYYY' : 'MMM'),
+        label: cursor
+          .locale(locale)
+          .format(cursor.month() === 0 ? 'MMM YYYY' : 'MMM'),
         date: cursor,
       });
     }
