@@ -7,15 +7,26 @@ const YESTERDAY = dayjs().subtract(1, 'day').format('YYYY-MM-DD');
 const TODAY = dayjs().format('YYYY-MM-DD');
 
 describe('isDoneStatus', () => {
-  it.each(['Resolved', 'Closed', 'Done', 'Hoàn thành', 'Đã đóng'])(
-    'treats %s as done',
-    title => expect(isDoneStatus(title)).toBe(true)
-  );
+  it.each([
+    'Resolved',
+    'Closed',
+    'Done',
+    'Xong',
+    'Đã xong',
+    'Hoàn thành',
+    'Đã đóng',
+  ])('treats %s as done', title => expect(isDoneStatus(title)).toBe(true));
 
-  it.each(['To Do', 'In Progress', 'Unresolved', '', null, undefined])(
-    'treats %s as not done',
-    title => expect(isDoneStatus(title)).toBe(false)
-  );
+  it.each([
+    'To Do',
+    'In Progress',
+    'Đang làm',
+    'Chưa xong',
+    'Unresolved',
+    '',
+    null,
+    undefined,
+  ])('treats %s as not done', title => expect(isDoneStatus(title)).toBe(false));
 });
 
 describe('isOverdue', () => {

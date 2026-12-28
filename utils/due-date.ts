@@ -1,8 +1,11 @@
 import dayjs from 'dayjs';
 
-/** Cùng mẫu với DONE_LIKE_PATTERN ở BE (board-context.service.ts); sửa thì sửa cả hai. */
+/**
+ * Cùng mẫu với DONE_LIKE_PATTERN ở BE (board-context.service.ts); sửa thì sửa cả hai.
+ * "Xong" đứng một mình là đã xong, nhưng "Chưa xong", "Sắp xong", "Gần xong" thì không.
+ */
 const DONE_LIKE_PATTERN =
-  /\b(done|closed?|complete[d]?|finish(ed)?|resolved|released|shipped)\b|hoàn thành|đã xong|đóng/i;
+  /\b(done|closed?|complete[d]?|finish(ed)?|resolved|released|shipped)\b|hoàn thành|hoàn tất|(?<!(?:chưa|sắp|gần)\s)\bxong\b|đóng/iu;
 
 /** Trạng thái (tên cột) được coi là đã xong, vd. Resolved, Closed. */
 export const isDoneStatus = (statusTitle?: string | null): boolean =>
