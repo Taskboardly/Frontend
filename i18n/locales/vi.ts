@@ -170,6 +170,38 @@ const vi = {
       closedOfTotal: '{{done}}/{{total}} công việc đã đóng',
       complete: 'hoàn thành',
     },
+    dueSoon: {
+      title: 'Sắp đến hạn',
+      scopeLabel: 'Phạm vi danh sách sắp đến hạn',
+      scopeAll: 'Tất cả',
+      scopeMine: 'Của tôi',
+      groups: {
+        overdue: 'Quá hạn',
+        today: 'Hôm nay',
+        upcoming: 'Sắp tới',
+      },
+      overdueBy_one: 'Quá {{count}} ngày',
+      overdueBy_other: 'Quá {{count}} ngày',
+      dueToday: 'Hôm nay',
+      dueTomorrow: 'Ngày mai',
+      dueIn_one: 'Còn {{count}} ngày',
+      dueIn_other: 'Còn {{count}} ngày',
+      empty_one:
+        'Không có công việc nào quá hạn hay đến hạn trong {{count}} ngày tới.',
+      empty_other:
+        'Không có công việc nào quá hạn hay đến hạn trong {{count}} ngày tới.',
+      emptyMine_one:
+        'Bạn không có công việc nào quá hạn hay đến hạn trong {{count}} ngày tới.',
+      emptyMine_other:
+        'Bạn không có công việc nào quá hạn hay đến hạn trong {{count}} ngày tới.',
+      loadFailed: 'Không tải được danh sách sắp đến hạn.',
+      showMore_one: 'Xem thêm {{count}} công việc',
+      showMore_other: 'Xem thêm {{count}} công việc',
+      showLess: 'Thu gọn',
+      overflow_one: 'Còn {{count}} công việc chưa hiện.',
+      overflow_other: 'Còn {{count}} công việc chưa hiện.',
+      openIssues: 'Mở trang Công việc',
+    },
     gantt: {
       title: 'Biểu đồ Gantt',
       issueColumn: 'Công việc',

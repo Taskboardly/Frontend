@@ -21,6 +21,7 @@ import {
   StatusStatsCard,
   StatusStatsSkeleton,
 } from '@/components/project-home/status-stats';
+import { DueSoonGroup } from '@/components/project-home/due-soon';
 import {
   ActivityRow,
   CompactIssueRow,
@@ -303,6 +304,14 @@ export default function ProjectHomePage() {
                 {stats.length > 0 && <StatusStatsCard stats={stats} />}
               </>
             )}
+
+            {/* Việc quá hạn / sắp đến hạn đặt ngay dưới tiến độ, trước Gantt:
+                đây là thông tin cần xử lý nhất trên trang. */}
+            <DueSoonGroup
+              boardId={boardId}
+              base={base}
+              getAssignee={getAssignee}
+            />
 
             <HomeGanttChart
               cards={scheduledCards}
