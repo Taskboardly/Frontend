@@ -194,7 +194,7 @@ export const IssuesTable: React.FC<IssuesTableProps> = ({
           <span
             className={cn(
               'tabular-nums',
-              isOverdue(record.dueDateRaw)
+              isOverdue(record.dueDateRaw, record.status?.label)
                 ? 'font-semibold text-danger'
                 : 'text-ink-2'
             )}
