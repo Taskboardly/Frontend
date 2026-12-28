@@ -219,6 +219,9 @@ export const StatusesTable: React.FC<StatusesTableProps> = ({
           label: t('settings.statuses.table.delete'),
           icon: <Trash2 />,
           tone: 'danger',
+          disabledReason: record.isDefault
+            ? t('settings.statuses.table.defaultLocked')
+            : undefined,
           onClick: () => handleDelete(record),
         },
       ]),

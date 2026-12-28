@@ -569,7 +569,7 @@ const en = {
     },
     statuses: {
       heading: 'Statuses',
-      hint: 'Configure statuses for your workflow.',
+      hint: 'Configure statuses for your workflow. Default statuses cannot be deleted.',
       actions: {
         add: 'Add status',
       },
@@ -585,6 +585,7 @@ const en = {
         template: 'Issue template',
         delete: 'Delete',
         empty: 'No issue types found.',
+        defaultLocked: 'Default statuses cannot be deleted',
         dragHandle: 'Drag to reorder',
       },
       deleteModal: {
