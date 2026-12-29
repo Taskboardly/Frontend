@@ -958,6 +958,8 @@ const en = {
     updateError: 'Could not save the changes. Try again.',
     notFoundHint:
       'It may have been deleted, or you no longer have access to it.',
+    loadError: 'Could not load the issue.',
+    loadErrorHint: 'Check your connection and try again.',
     copyLink: 'Copy link',
     linkCopied: 'Link copied',
     moreActions: 'More actions',

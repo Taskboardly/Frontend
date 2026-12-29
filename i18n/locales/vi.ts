@@ -956,6 +956,8 @@ const vi = {
     updateSuccess: 'Cập nhật công việc thành công.',
     updateError: 'Không lưu được thay đổi. Thử lại.',
     notFoundHint: 'Công việc có thể đã bị xoá hoặc bạn không còn quyền xem.',
+    loadError: 'Không tải được công việc.',
+    loadErrorHint: 'Kiểm tra kết nối mạng rồi thử lại.',
     copyLink: 'Sao chép liên kết',
     linkCopied: 'Đã sao chép liên kết',
     moreActions: 'Thao tác khác',

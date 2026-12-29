@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { retryUnlessNotFound } from '@/lib/not-found-error';
 import { CardService } from '@/lib/apis/card';
 import type { Card, EntityId, UpdateCardRequest } from '@/config/interface';
 
@@ -14,6 +15,7 @@ export const useCardDetail = (cardId?: EntityId) => {
     queryKey: ['card-detail', cardId],
     queryFn: () => CardService.getDetail(cardId!),
     enabled: !!cardId,
+    retry: retryUnlessNotFound,
   });
 
   const { mutateAsync: updateCard, isPending: isUpdating } = useMutation({

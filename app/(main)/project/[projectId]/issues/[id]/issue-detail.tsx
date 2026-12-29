@@ -32,6 +32,7 @@ import { PRIORITY_OPTIONS } from '@/constant/data';
 import { PRIORITY } from '@/config/enum';
 import { toastHelpers } from '@/hooks/use-toast';
 import type { EntityId, User as UserType } from '@/config/interface';
+import { isNotFoundError } from '@/lib/not-found-error';
 import { toEntityIdOrNull } from '@/lib/entity-id';
 import { CardService } from '@/lib/apis/card';
 import { format } from '@/constant/format';
@@ -176,6 +177,8 @@ export interface IssueDetailProps {
   isResolving?: boolean;
   /** Đóng inspector (về danh sách / board) */
   onClose: () => void;
+  /** Thử lại khi chưa tra được mã ticket thành id; có id thì tự tải lại issue. */
+  onRetryResolve?: () => void;
 }
 
 /**
@@ -188,6 +191,7 @@ export function IssueDetail({
   cardId,
   isResolving = false,
   onClose,
+  onRetryResolve,
 }: IssueDetailProps) {
   const fullPage = useIssueInspector()?.fullPage ?? false;
   const { t } = useTranslation();
@@ -195,7 +199,7 @@ export function IssueDetail({
   const currentUser = useAppSelector(selectCurrentUser);
 
   /* ── Data hooks ── */
-  const { card, isLoading, error, updateCard, isUpdating } =
+  const { card, isLoading, error, refetchCard, updateCard, isUpdating } =
     useCardDetail(cardId);
   const { versions } = useVersion(boardId, { skip: 0, limit: 100 });
   const { listUser, isLoading: isMembersLoading } = useUserBoard(boardId, {
@@ -500,23 +504,32 @@ export function IssueDetail({
   /* ── Loading / Error states ── */
   if (isResolving || isLoading) return <InspectorSkeleton onClose={onClose} />;
 
-  if (error || !card) {
+  const handleRetry = () => {
+    if (cardId) refetchCard();
+    else onRetryResolve?.();
+  };
+
+  // Tải lại nền bị lỗi mạng thì giữ issue đang xem, chỉ báo khi chưa có dữ liệu.
+  const isGone = isNotFoundError(error);
+  if (isGone || !card) {
     return (
       <div className="flex h-full min-h-0 flex-col bg-bg">
         <InspectorToolbar onClose={onClose} />
         <div className="min-h-0 flex-1 overflow-y-auto p-5">
           <EmptyState
             card
-            title={t('issueDetail.notFound')}
-            description={t('issueDetail.notFoundHint')}
+            title={t(isGone ? 'issueDetail.notFound' : 'issueDetail.loadError')}
+            description={t(
+              isGone ? 'issueDetail.notFoundHint' : 'issueDetail.loadErrorHint'
+            )}
             action={
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={onClose}
+                onClick={isGone ? onClose : handleRetry}
               >
-                {t('issueDetail.back')}
+                {t(isGone ? 'issueDetail.back' : 'common.retry')}
               </Button>
             }
           />

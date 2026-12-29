@@ -1,10 +1,16 @@
 'use client';
 
 import { useCallback, useEffect } from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import {
+  notFound,
+  useParams,
+  useRouter,
+  useSearchParams,
+} from 'next/navigation';
 import { useIssueInspector } from '@/components/issues/issue-inspector';
 import { useCardDetail } from '@/hooks/use-card-detail';
 import { useIssueRef } from '@/hooks/use-issue-ref';
+import { isNotFoundError } from '@/lib/not-found-error';
 import { toEntityIdOrUndefined } from '@/lib/entity-id';
 import { issueHref, parseIssueRef } from '@/lib/issue-ref';
 import { IssueDetail } from './issue-detail';
@@ -20,8 +26,13 @@ export default function IssueDetailPage() {
   const inspector = useIssueInspector();
 
   const issueParam = params.id as string;
-  const { cardId, isLoading: isResolving } = useIssueRef(issueParam);
-  const { card } = useCardDetail(cardId);
+  const {
+    cardId,
+    isLoading: isResolving,
+    error: resolveError,
+    refetch: refetchRef,
+  } = useIssueRef(issueParam);
+  const { card, error: cardError } = useCardDetail(cardId);
   const boardId =
     toEntityIdOrUndefined(params.projectId as string) ??
     toEntityIdOrUndefined(searchParams.get('boardId'));
@@ -44,12 +55,19 @@ export default function IssueDetailPage() {
     else router.back();
   }, [inspectorClose, boardId, router]);
 
+  // Mã / id không tồn tại → trang 404 toàn màn, giữ nguyên URL. Issue đang mở mà
+  // bị xoá (vd. qua trợ lý AI) thì vẫn ở lại, `IssueDetail` báo ngay trong cột.
+  if (!card && (isNotFoundError(resolveError) || isNotFoundError(cardError))) {
+    notFound();
+  }
+
   return (
     <IssueDetail
       boardId={boardId}
       cardId={cardId}
       isResolving={isResolving}
       onClose={handleClose}
+      onRetryResolve={refetchRef}
     />
   );
 }

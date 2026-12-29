@@ -1,6 +1,7 @@
 import axios, { AxiosError, AxiosRequestConfig } from 'axios';
 import { toastHelpers } from '@/hooks/use-toast';
 import { API_ROOT } from '@/utils/constants';
+import { NotFoundError } from '@/lib/not-found-error';
 import {
   authorizationHeader,
   clearAccessToken,
@@ -232,12 +233,24 @@ authorizedAxiosInstance.interceptors.response.use(
       }
     }
 
+    // Caller tự xử lý lỗi thì cần biết đây là 404 chứ không phải lỗi mạng / 5xx.
+    if (silent && response?.status === 404) {
+      return Promise.reject(new NotFoundError(errorMessage));
+    }
+
     return Promise.reject(errorMessage);
   }
 );
 
-export const sendGet = async (path: string, params: any = {}) => {
-  const res = await authorizedAxiosInstance.get(path, { params });
+export const sendGet = async (
+  path: string,
+  params: any = {},
+  options: { silentError?: boolean } = {}
+) => {
+  const res = await authorizedAxiosInstance.get(path, {
+    ...options,
+    params,
+  } as AxiosRequestConfig);
   return unwrapItem(res.data);
 };
 

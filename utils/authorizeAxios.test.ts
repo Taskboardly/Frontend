@@ -46,6 +46,61 @@ async function loadInterceptor(pathname: string) {
   };
 }
 
+describe('authorizeAxios response interceptor – 404 với silentError', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+  });
+
+  const silent = (error: AxiosError) => {
+    Object.assign(error.config!, { silentError: true });
+    return error;
+  };
+  const url = `${API}/v1/cards/by-code/TBL-53`;
+
+  it('404 → reject NotFoundError, không toast, không thử lại', async () => {
+    const { rejected, toastError } = await loadInterceptor(
+      '/project/3/issues/TBL-53'
+    );
+    const { isNotFoundError, retryUnlessNotFound } =
+      await import('@/lib/not-found-error');
+
+    const error = await rejected(
+      silent(makeError(404, 'CARD_NOT_FOUND', url))
+    ).catch((e: unknown) => e);
+
+    expect(isNotFoundError(error)).toBe(true);
+    expect(retryUnlessNotFound(0, error)).toBe(false);
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it('500 → không phải NotFoundError, thử lại tối đa 3 lần', async () => {
+    const { rejected, toastError } = await loadInterceptor(
+      '/project/3/issues/TBL-53'
+    );
+    const { isNotFoundError, retryUnlessNotFound } =
+      await import('@/lib/not-found-error');
+
+    const error = await rejected(silent(makeError(500, 'X', url))).catch(
+      (e: unknown) => e
+    );
+
+    expect(isNotFoundError(error)).toBe(false);
+    expect(retryUnlessNotFound(2, error)).toBe(true);
+    expect(retryUnlessNotFound(3, error)).toBe(false);
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it('404 không đặt silentError → vẫn toast và reject chuỗi như cũ', async () => {
+    const { rejected, toastError } = await loadInterceptor('/project/3/board');
+
+    await expect(rejected(makeError(404, 'CARD_NOT_FOUND', url))).rejects.toBe(
+      'msg CARD_NOT_FOUND'
+    );
+    expect(toastError).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('authorizeAxios response interceptor – mất quyền board (403)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
