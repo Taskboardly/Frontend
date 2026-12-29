@@ -20,6 +20,7 @@ import type {
   AiProposalItemResult,
   AiProposalState,
 } from '@/types/ai-assistant';
+import { issueHref } from '@/lib/issue-ref';
 
 interface BulkActionCardProps {
   boardId: EntityId;
@@ -367,7 +368,10 @@ function BulkRow({
           )}
           {result?.status === 'applied' && cardId && (
             <Link
-              href={`/project/${boardId}/issues/${cardId}`}
+              href={issueHref(boardId, {
+                id: cardId,
+                cardCode: result.cardCode ?? item.card?.cardCode,
+              })}
               className="mt-1 inline-block text-[12px] font-semibold text-accent hover:underline"
             >
               {t('aiAssistant.proposal.openCard')}

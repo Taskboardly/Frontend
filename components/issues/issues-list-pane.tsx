@@ -24,12 +24,13 @@ import { toEntityIdOrUndefined } from '@/lib/entity-id';
 import { buttonVariants } from '@/components/ui/button';
 import { Pane } from '@/components/layout/pane';
 import { IssueViewSwitcher } from './issue-view-switcher';
+import { issueHref } from '@/lib/issue-ref';
 
 /**
  * Cột giữa của màn Issues: bộ lọc + bảng đầy đủ.
  * Nằm trong layout nên giữ nguyên bộ lọc / trang hiện tại khi mở và đóng chi tiết issue.
  */
-export function IssuesListPane({ selectedId }: { selectedId?: string }) {
+export function IssuesListPane({ selectedRef }: { selectedRef?: string }) {
   const { t } = useTranslation();
   const searchParams = useSearchParams();
   const params = useParams();
@@ -117,6 +118,7 @@ export function IssuesListPane({ selectedId }: { selectedId?: string }) {
             statusColor: card.issueType.statusColor,
           }
         : null,
+      cardCode: card.cardCode,
       key: card.cardCode ?? '—',
       subject: card.title ?? '—',
       assignee: getUserName(card.assignee, card.assigneeUserId ?? undefined),
@@ -148,16 +150,11 @@ export function IssuesListPane({ selectedId }: { selectedId?: string }) {
     [setPage]
   );
 
-  const openIssue = useCallback(
-    (id: EntityId) => {
-      router.push(`/project/${boardId}/issues/${id}`);
+  const handleRowClick = useCallback(
+    (row: IssueRow) => {
+      if (boardId) router.push(issueHref(boardId, row));
     },
     [boardId, router]
-  );
-
-  const handleRowClick = useCallback(
-    (row: IssueRow) => openIssue(row.id),
-    [openIssue]
   );
 
   return (
@@ -198,7 +195,7 @@ export function IssuesListPane({ selectedId }: { selectedId?: string }) {
             onPageChange={pagination.setPage}
             onPageSizeChange={pagination.setLimit}
             onRowClick={handleRowClick}
-            selectedId={selectedId}
+            selectedRef={selectedRef}
           />
         </div>
       </div>

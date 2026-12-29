@@ -52,7 +52,7 @@ export const useNotificationToast = () => {
         const n = raw as Notification;
         if (!n || typeof n.type !== 'string') return;
         // Đang mở đúng card → chỉ badge (06 đã tăng), không toast.
-        if (isViewingCard(pathnameRef.current, n.cardId)) return;
+        if (isViewingCard(pathnameRef.current, n)) return;
 
         const group = groupRef.current;
         if (group) {

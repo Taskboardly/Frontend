@@ -22,6 +22,7 @@ import type {
   User,
   UserBoardMember,
 } from '@/config/interface';
+import { issueHref } from '@/lib/issue-ref';
 
 type Assignee = Pick<User, 'displayName' | 'avatar'> | UserBoardMember;
 
@@ -247,7 +248,7 @@ export function DueSoonGroup({
             <DueRow
               key={card.id}
               card={card}
-              href={`${base}/issues/${card.id}`}
+              href={issueHref(boardId, card)}
               assignee={getAssignee(card)}
               first={index === 0}
             />

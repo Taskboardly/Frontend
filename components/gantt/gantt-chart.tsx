@@ -124,7 +124,7 @@ export function GanttChart({
           style={{ width: LABEL_WIDTH }}
         >
           <Link
-            href={issueFullPageHref(boardId, card.id)}
+            href={issueFullPageHref(boardId, card)}
             onClick={event => event.stopPropagation()}
             className={cn(
               ISSUE_KEY_LINK_CLASS,

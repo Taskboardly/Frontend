@@ -30,6 +30,13 @@ export const CardService = {
     return await sendGet(`${API_ROOT}/v1/cards/${cardId}`);
   },
 
+  /** Tra ticket theo mã (vd "TBL-53"). */
+  getByCode: async (cardCode: string): Promise<Card> => {
+    return await sendGet(
+      `${API_ROOT}/v1/cards/by-code/${encodeURIComponent(cardCode)}`
+    );
+  },
+
   update: async (cardId: EntityId, data: UpdateCardRequest): Promise<Card> => {
     // Multipart để hỗ trợ thêm/gỡ file đính kèm khi sửa ticket
     const { attachments, removeAttachmentIds, ...fields } = data;

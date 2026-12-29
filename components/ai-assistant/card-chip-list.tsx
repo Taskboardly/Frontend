@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { ColorDot } from '@/components/ui/tag';
 import type { EntityId } from '@/config/interface';
 import type { AiCardSummary } from '@/types/ai-assistant';
+import { issueHref } from '@/lib/issue-ref';
 
 interface CardChipListProps {
   boardId: EntityId;
@@ -58,7 +59,7 @@ export function CardChipList({
           return (
             <li key={card.id} className="min-w-0 max-w-full">
               <Link
-                href={`/project/${boardId}/issues/${card.id}`}
+                href={issueHref(boardId, card)}
                 title={`${card.cardCode} ${card.title}\n${details}`}
                 className="press inline-flex max-w-full items-center gap-[7px] rounded-full bg-fill py-1.5 pl-2.5 pr-[11px] text-[13px] font-medium text-ink transition-[background-color,transform] duration-200 ease-soft hover:bg-track"
               >

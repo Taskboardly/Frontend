@@ -21,6 +21,7 @@ import type {
   AiSimilarCard,
   AiSuggestCardResponse,
 } from '@/types/ai-assistant';
+import { issueHref } from '@/lib/issue-ref';
 
 /** Trường của form tạo/sửa card mà AI có thể điền. */
 export type AiAssistPatch = Partial<{
@@ -89,7 +90,7 @@ export function AiSimilarCardsHint({
   });
 
   const items = override ?? data?.items ?? [];
-  if (items.length === 0 || hiddenFor === query) return null;
+  if (!boardId || items.length === 0 || hiddenFor === query) return null;
 
   return (
     <div
@@ -121,7 +122,10 @@ export function AiSimilarCardsHint({
         {items.slice(0, 4).map(card => (
           <li key={card.cardId} className="flex min-w-0 items-center gap-2">
             <Link
-              href={`/project/${boardId}/issues/${card.cardId}`}
+              href={issueHref(boardId, {
+                id: card.cardId,
+                cardCode: card.cardCode,
+              })}
               target="_blank"
               className="min-w-0 truncate font-medium text-accent hover:underline"
             >

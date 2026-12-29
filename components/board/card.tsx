@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils';
 import { AssigneePicker } from './assignee-picker';
 import { useCardDetailModal } from './card-detail-modal';
 import { DueDatePicker } from './due-date-picker';
+import { issueHref } from '@/lib/issue-ref';
 
 interface CardProps {
   card: CardType;
@@ -63,7 +64,7 @@ const CardInner = memo(function CardInner({
         {card.cardCode && (
           // data-no-dnd: bấm vào mã không bắt đầu kéo; mở trang riêng của issue
           <Link
-            href={issueFullPageHref(card.boardId, card.id)}
+            href={issueFullPageHref(card.boardId, card)}
             data-no-dnd
             onClick={event => event.stopPropagation()}
             className={cn(
@@ -251,9 +252,9 @@ function CardBase({ card, statusTitle }: CardProps) {
       if (target?.closest(INTERACTIVE_SELECTOR)) return;
       if ('key' in event && event.key !== 'Enter') return;
       if (detailModal) detailModal.open(card.id);
-      else router.push(`/project/${card.boardId}/issues/${card.id}`);
+      else router.push(issueHref(card.boardId, card));
     },
-    [card.boardId, card.id, detailModal, isDragging, router]
+    [card, detailModal, isDragging, router]
   );
 
   return (
