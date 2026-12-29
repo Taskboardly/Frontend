@@ -8,8 +8,17 @@ import {
   useRef,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowUp, Square } from 'lucide-react';
+import {
+  ArrowUp,
+  FileText,
+  LoaderCircle,
+  Paperclip,
+  Square,
+  X,
+} from 'lucide-react';
+import { CHAT_FILE_ACCEPT, type ChatAttachment } from '@/lib/ai-chat-files';
 import { cn } from '@/lib/utils';
+import { IconButton } from '@/components/ui/icon-button';
 import { AiMark } from './ai-mark';
 
 interface ComposerProps {
@@ -19,6 +28,9 @@ interface ComposerProps {
   onStop: () => void;
   isStreaming: boolean;
   disabled?: boolean;
+  attachments: ChatAttachment[];
+  onAddFiles: (files: File[]) => void;
+  onRemoveFile: (id: string) => void;
   className?: string;
 }
 
@@ -36,11 +48,23 @@ const MAX_HEIGHT = LINE_HEIGHT * MAX_ROWS + PADDING_Y;
  */
 export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
   (
-    { value, onChange, onSend, onStop, isStreaming, disabled, className },
+    {
+      value,
+      onChange,
+      onSend,
+      onStop,
+      isStreaming,
+      disabled,
+      attachments,
+      onAddFiles,
+      onRemoveFile,
+      className,
+    },
     ref
   ) => {
     const { t } = useTranslation();
     const innerRef = useRef<HTMLTextAreaElement>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
     useImperativeHandle(ref, () => innerRef.current as HTMLTextAreaElement);
 
     const resize = useCallback(() => {
@@ -63,14 +87,17 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
       resize();
     }, [value, resize]);
 
-    const submit = () => {
-      if (disabled || isStreaming) return;
-      const text = value.trim();
-      if (!text) return;
-      void onSend(text);
-    };
+    const isReading = attachments.some(file => file.status === 'reading');
+    // Có file thì gửi được cả khi không gõ gì (dùng câu hỏi mặc định).
+    const canSend =
+      !disabled &&
+      !isStreaming &&
+      !isReading &&
+      (value.trim().length > 0 || attachments.length > 0);
 
-    const canSend = !disabled && !isStreaming && value.trim().length > 0;
+    const submit = () => {
+      if (canSend) void onSend(value.trim());
+    };
 
     return (
       <div
@@ -79,6 +106,49 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
           className
         )}
       >
+        {attachments.length > 0 && (
+          <ul className="mb-2 flex flex-wrap gap-2">
+            {attachments.map(file => (
+              <li
+                key={file.id}
+                className="flex max-w-full items-center gap-2 rounded-xl border border-line bg-card py-1 pl-3 pr-1 text-[13px] text-ink"
+              >
+                {file.status === 'reading' ? (
+                  <LoaderCircle
+                    aria-hidden="true"
+                    className="size-4 flex-none animate-spin text-muted"
+                  />
+                ) : (
+                  <FileText
+                    aria-hidden="true"
+                    className="size-4 flex-none text-accent-text"
+                  />
+                )}
+                <span className="min-w-0">
+                  <span className="block truncate" title={file.name}>
+                    {file.name}
+                  </span>
+                  {(file.status === 'reading' || file.truncated) && (
+                    <span className="block text-xs text-muted" role="status">
+                      {t(
+                        file.status === 'reading'
+                          ? 'aiAssistant.file.reading'
+                          : 'aiAssistant.file.truncated'
+                      )}
+                    </span>
+                  )}
+                </span>
+                <IconButton
+                  size="sm"
+                  onClick={() => onRemoveFile(file.id)}
+                  aria-label={t('aiAssistant.file.remove', { name: file.name })}
+                >
+                  <X aria-hidden="true" />
+                </IconButton>
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="flex items-end gap-2.5 rounded-2xl border border-line bg-card py-1.5 pl-3 pr-1.5 shadow-card transition-[border-color,box-shadow] duration-200 ease-soft focus-within:border-accent focus-within:shadow-[0_0_0_3px_var(--accent-soft),var(--shadow-card)]">
           <AiMark size={28} spin={isStreaming} className="mb-1.5" />
           <textarea
@@ -101,6 +171,25 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
             }}
             className="max-h-[160px] min-h-[40px] flex-1 resize-none bg-transparent py-2 text-base leading-6 text-ink placeholder:text-faint focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
           />
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            hidden
+            accept={CHAT_FILE_ACCEPT}
+            onChange={event => {
+              onAddFiles(Array.from(event.target.files ?? []));
+              event.target.value = ''; // chọn lại đúng file vừa bỏ vẫn chạy
+            }}
+          />
+          <IconButton
+            onClick={() => fileInputRef.current?.click()}
+            disabled={disabled || isStreaming}
+            aria-label={t('aiAssistant.file.attach')}
+            className="mb-0.5"
+          >
+            <Paperclip aria-hidden="true" />
+          </IconButton>
           {isStreaming ? (
             <button
               type="button"

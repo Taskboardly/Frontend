@@ -4,11 +4,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { History, SquarePen, X } from 'lucide-react';
+import { FileText, History, SquarePen, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { IconButton } from '@/components/ui/icon-button';
 import { StateMessage } from '@/components/ui/state-message';
 import { useAiChat } from '@/hooks/use-ai-chat';
+import { useChatFiles } from '@/hooks/use-chat-files';
+import { useFileDrop } from '@/hooks/use-file-drop';
 import { useProjectRole } from '@/hooks/use-project-role';
 import { useAppSelector } from '@/redux/hooks';
 import { selectCurrentActiveBoard } from '@/redux/activeBoard/activeBoardSlice';
@@ -69,6 +71,10 @@ export function ChatThread({ boardId, context, className }: ChatThreadProps) {
     onUiAction: handleUiAction,
   });
   const { sendMessage, isLoadingConversation } = chat;
+  const { attachments, addFiles, removeFile, clearFiles } =
+    useChatFiles(boardId);
+  const canAttach = !!boardId && !chat.isStreaming && !isLoadingConversation;
+  const { isDragging, dropProps } = useFileDrop(addFiles, canAttach);
 
   // Prompt từ nơi khác (nút AI trong card detail / add-issue).
   const pendingPrompt = assistant?.pendingPrompt ?? null;
@@ -101,10 +107,12 @@ export function ChatThread({ boardId, context, className }: ChatThreadProps) {
 
   const handleSend = useCallback(
     async (text: string) => {
+      const files = attachments.map(({ name, text }) => ({ name, text }));
       setDraft('');
-      await sendMessage(text);
+      clearFiles();
+      await sendMessage(text || t('aiAssistant.file.defaultPrompt'), files);
     },
-    [sendMessage]
+    [attachments, clearFiles, sendMessage, t]
   );
 
   const handleConversationDeleted = useCallback(
@@ -237,7 +245,10 @@ export function ChatThread({ boardId, context, className }: ChatThreadProps) {
   );
 
   return (
-    <div className={cn('flex h-full min-h-0 flex-col', className)}>
+    <div
+      className={cn('relative flex h-full min-h-0 flex-col', className)}
+      {...dropProps}
+    >
       {header}
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto">{body}</div>
@@ -249,6 +260,9 @@ export function ChatThread({ boardId, context, className }: ChatThreadProps) {
           onStop={chat.stop}
           isStreaming={chat.isStreaming}
           disabled={!boardId || chat.isLoadingConversation}
+          attachments={attachments}
+          onAddFiles={addFiles}
+          onRemoveFile={removeFile}
         />
         {historyOpen && (
           <ChatHistory
@@ -262,6 +276,19 @@ export function ChatThread({ boardId, context, className }: ChatThreadProps) {
           />
         )}
       </div>
+      {isDragging && (
+        <div className="animate-fade-in pointer-events-none absolute inset-0 z-20 grid place-items-center bg-bg p-6">
+          <div className="flex size-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-accent text-center">
+            <FileText aria-hidden="true" className="size-8 text-accent-text" />
+            <p className="text-[15px] font-semibold text-ink">
+              {t('aiAssistant.file.drop')}
+            </p>
+            <p className="text-[13px] text-muted">
+              {t('aiAssistant.file.dropHint')}
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

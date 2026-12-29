@@ -1406,6 +1406,20 @@ const en = {
     close: 'Close',
     placeholder: 'Ask about the board or create / update a card…',
     hint: 'Enter to send · Shift+Enter for a new line · Ctrl+J to toggle',
+    file: {
+      attach: 'Attach a file (PDF, Word, txt, csv)',
+      remove: 'Remove {{name}}',
+      reading: 'Reading file…',
+      truncated: 'Long file: only the first part is read',
+      drop: 'Drop the file here for the assistant to read',
+      dropHint: 'PDF, Word, txt, csv · up to 5 MB',
+      defaultPrompt:
+        'Read this file and analyse it. If it is a list of work, suggest the right person for each item based on their past work and draft a proposal to create the cards.',
+      unsupported:
+        'The assistant cannot read this type of file ("{{name}}"). Save it as PDF or Word (.docx).',
+      tooLarge: '"{{name}}" is larger than 5 MB.',
+      tooMany: 'You can attach up to {{count}} files per message.',
+    },
     send: 'Send',
     stop: 'Stop',
     retry: 'Retry',
@@ -1552,6 +1566,8 @@ const en = {
       NOT_BOARD_MEMBER: 'You are not a member of this board.',
       NETWORK: 'Lost connection to the server.',
       INTERNAL_ERROR: 'Something went wrong. Please try again.',
+      AI_FILE_UNREADABLE:
+        'No text found in this file. Scanned PDFs are not supported.',
     },
   },
 };

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
-import { Check, CircleX, Copy, LoaderCircle } from 'lucide-react';
+import { Check, CircleX, Copy, FileText, LoaderCircle } from 'lucide-react';
 import { MARKDOWN_REMARK_PLUGINS } from '@/constant/markdown';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -80,7 +80,23 @@ export function MessageList({
 /** Tin của người dùng: bong bóng lặng, canh phải, nền fill. */
 function UserMessage({ message }: { message: AiChatMessage }) {
   return (
-    <div className="flex justify-end pl-8">
+    <div className="flex flex-col items-end gap-1.5 pl-8">
+      {message.blocks.map((block, index) =>
+        block.kind === 'file' ? (
+          <div
+            key={`${message.id}-file-${index}`}
+            className="flex max-w-[85%] items-center gap-2 rounded-xl border border-line bg-card px-3 py-2 text-[13px] text-ink"
+          >
+            <FileText
+              aria-hidden="true"
+              className="size-4 flex-none text-accent-text"
+            />
+            <span className="truncate" title={block.name}>
+              {block.name}
+            </span>
+          </div>
+        ) : null
+      )}
       <div className="max-w-[85%] whitespace-pre-wrap text-pretty rounded-2xl rounded-br-md bg-fill px-4 py-2.5 text-[14.5px] leading-[1.55] text-ink">
         {message.content}
       </div>

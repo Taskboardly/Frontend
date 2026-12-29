@@ -107,11 +107,25 @@ export interface AiAppliedAction {
   skippedCount?: number;
 }
 
+/** File thả vào ô chat: chỉ giữ tên và phần chữ BE đã đọc. */
+export interface AiChatFile {
+  name: string;
+  text: string;
+}
+
+export interface AiReadFileResponse {
+  text: string;
+  characters: number;
+  /** File dài quá giới hạn, phần sau bị bỏ. */
+  truncated: boolean;
+}
+
 export interface AiChatRequest {
   boardId: EntityId;
   /** Bỏ trống → BE tạo hội thoại mới và trả event `conversation`. */
   conversationId?: EntityId;
   content: string;
+  files?: AiChatFile[];
   /** Gửi lại lượt cuối sau lỗi (BE bỏ lượt trước rồi chèn lại). */
   retry?: boolean;
   context?: AiChatContext;
@@ -170,6 +184,7 @@ export interface AiProposalState {
 }
 
 export type AiMessageBlock =
+  | ({ kind: 'file' } & AiChatFile)
   | { kind: 'text'; text: string }
   | {
       kind: 'tool';

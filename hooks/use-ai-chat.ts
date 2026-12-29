@@ -16,6 +16,7 @@ import type {
 import type {
   AiAppliedAction,
   AiChatContext,
+  AiChatFile,
   AiChatMessage,
   AiMessageBlock,
   AiProposalItem,
@@ -31,6 +32,11 @@ const ACTIVE_KEY_PREFIX = 'ai-chat:active:';
 
 const genId = () =>
   `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+const filesOfBlocks = (blocks: AiMessageBlock[]): AiChatFile[] =>
+  blocks.flatMap(block =>
+    block.kind === 'file' ? [{ name: block.name, text: block.text }] : []
+  );
 
 const textOfBlocks = (blocks: AiMessageBlock[]) =>
   blocks
@@ -291,7 +297,12 @@ export const useAiChat = (boardId?: EntityId, options?: UseAiChatOptions) => {
   }, []);
 
   const runRequest = useCallback(
-    async (content: string, assistantId: string, retry: boolean) => {
+    async (
+      content: string,
+      files: AiChatFile[],
+      assistantId: string,
+      retry: boolean
+    ) => {
       if (!boardId) return;
       const controller = new AbortController();
       abortRef.current = controller;
@@ -313,6 +324,7 @@ export const useAiChat = (boardId?: EntityId, options?: UseAiChatOptions) => {
             boardId,
             conversationId: conversationIdRef.current ?? undefined,
             content,
+            files: files.length ? files : undefined,
             retry: retry || undefined,
             context: options?.context,
             appliedActions: appliedActions.length ? appliedActions : undefined,
@@ -366,32 +378,38 @@ export const useAiChat = (boardId?: EntityId, options?: UseAiChatOptions) => {
     [applyEvent, boardId, options?.context, updateMessage]
   );
 
-  const pushTurn = useCallback((content: string, base: AiChatMessage[]) => {
-    const userMessage: AiChatMessage = {
-      id: genId(),
-      role: 'user',
-      content,
-      blocks: [{ kind: 'text', text: content }],
-      createdAt: Date.now(),
-    };
-    const assistantMessage: AiChatMessage = {
-      id: genId(),
-      role: 'assistant',
-      content: '',
-      blocks: [],
-      createdAt: Date.now(),
-      streaming: true,
-    };
-    setMessages([...base, userMessage, assistantMessage]);
-    return assistantMessage.id;
-  }, []);
+  const pushTurn = useCallback(
+    (content: string, files: AiChatFile[], base: AiChatMessage[]) => {
+      const userMessage: AiChatMessage = {
+        id: genId(),
+        role: 'user',
+        content,
+        blocks: [
+          ...files.map(file => ({ kind: 'file' as const, ...file })),
+          { kind: 'text', text: content },
+        ],
+        createdAt: Date.now(),
+      };
+      const assistantMessage: AiChatMessage = {
+        id: genId(),
+        role: 'assistant',
+        content: '',
+        blocks: [],
+        createdAt: Date.now(),
+        streaming: true,
+      };
+      setMessages([...base, userMessage, assistantMessage]);
+      return assistantMessage.id;
+    },
+    []
+  );
 
   const sendMessage = useCallback(
-    async (text: string) => {
+    async (text: string, files: AiChatFile[] = []) => {
       const trimmed = text.trim();
       if (!trimmed || !boardId || isStreaming || isLoadingConversation) return;
-      const assistantId = pushTurn(trimmed, messages);
-      await runRequest(trimmed, assistantId, false);
+      const assistantId = pushTurn(trimmed, files, messages);
+      await runRequest(trimmed, files, assistantId, false);
     },
     [
       boardId,
@@ -408,9 +426,14 @@ export const useAiChat = (boardId?: EntityId, options?: UseAiChatOptions) => {
     if (isStreaming || !boardId) return;
     const lastUserIndex = messages.map(m => m.role).lastIndexOf('user');
     if (lastUserIndex === -1) return;
-    const content = messages[lastUserIndex].content;
-    const assistantId = pushTurn(content, messages.slice(0, lastUserIndex));
-    await runRequest(content, assistantId, true);
+    const { content, blocks } = messages[lastUserIndex];
+    const files = filesOfBlocks(blocks);
+    const assistantId = pushTurn(
+      content,
+      files,
+      messages.slice(0, lastUserIndex)
+    );
+    await runRequest(content, files, assistantId, true);
   }, [boardId, isStreaming, messages, pushTurn, runRequest]);
 
   /* ─── Đề xuất (propose-then-apply) ─── */
