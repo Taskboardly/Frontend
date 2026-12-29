@@ -61,6 +61,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { useProjectRole, withFallbackRole } from '@/hooks/use-project-role';
 import { StateMessage } from '@/components/ui/state-message';
+import { issueHref } from '@/lib/issue-ref';
 
 type AddIssueFormData = {
   title: string;
@@ -160,9 +161,7 @@ export default function AddIssuePage() {
       toastHelpers.info({ title: t('addIssue.readOnly') });
     }
     router.replace(
-      editId
-        ? `/project/${boardId}/issues/${editId}`
-        : `/project/${boardId}/issues`
+      editId ? issueHref(boardId, { id: editId }) : `/project/${boardId}/issues`
     );
   }, [readOnly, boardId, editId, router, t]);
 
@@ -175,9 +174,9 @@ export default function AddIssuePage() {
     editCardBoardId != null &&
     editCardBoardId !== boardId;
   useEffect(() => {
-    if (!wrongBoard) return;
-    router.replace(`/project/${editCardBoardId}/issues/${editId}`);
-  }, [wrongBoard, editCardBoardId, editId, router]);
+    if (!wrongBoard || !editCard) return;
+    router.replace(issueHref(editCard.boardId, editCard));
+  }, [wrongBoard, editCard, router]);
 
   const [formData, setFormData] = useState<AddIssueFormData>(() => ({
     ...EMPTY_FORM,

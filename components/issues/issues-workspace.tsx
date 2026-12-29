@@ -15,7 +15,7 @@ import { IssuesListPane } from './issues-list-pane';
  * Màn Issues: bảng ở giữa │ chi tiết issue ở cột phải khi đã chọn.
  * - ≥ 1280px: inspector là một cột cố định (hiện "chưa chọn" khi trống).
  * - < 1280px (iPad): inspector trượt ra phủ lên danh sách khi mở một issue.
- * URL vẫn là /project/:id/issues/:issueId nên link thông báo, AI… không đổi.
+ * URL vẫn là /project/:id/issues/:issueRef (mã ticket, hoặc id với link cũ).
  */
 export function IssuesWorkspace({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
@@ -65,7 +65,7 @@ export function IssuesWorkspace({ children }: { children: React.ReactNode }) {
   return (
     <IssueInspectorContext.Provider value={inspector}>
       <div className="relative flex min-h-0 flex-1">
-        <IssuesListPane selectedId={params?.id} />
+        <IssuesListPane selectedRef={params?.id} />
 
         {showColumn ? (
           <aside

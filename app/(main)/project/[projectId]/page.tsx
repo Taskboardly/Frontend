@@ -37,6 +37,7 @@ import { useVersion } from '@/hooks/use-version';
 import { useProjectRole } from '@/hooks/use-project-role';
 import type { Card, Column } from '@/config/interface';
 import { HomeGanttChart } from './HomeGanttChart';
+import { issueHref } from '@/lib/issue-ref';
 
 const RECENT_LIMIT = 100;
 
@@ -346,7 +347,7 @@ export default function ProjectHomePage() {
                   <ActivityRow
                     key={issue.id}
                     issue={issue}
-                    href={`${base}/issues/${issue.id}`}
+                    href={issueHref(boardId!, issue)}
                     assignee={getAssignee(issue)}
                     age={formatAge(issue.updatedAt)}
                     index={index}
@@ -376,7 +377,7 @@ export default function ProjectHomePage() {
                     <CompactIssueRow
                       key={issue.id}
                       issue={issue}
-                      href={`${base}/issues/${issue.id}`}
+                      href={issueHref(boardId!, issue)}
                       statusColor={secondColumn.statusColor}
                       assignee={getAssignee(issue)}
                       index={index}

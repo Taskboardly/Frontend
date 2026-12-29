@@ -28,6 +28,14 @@ describe('getNotificationHref', () => {
     NotificationType.CARD_OVERDUE,
   ])('%s → card route', type => {
     expect(getNotificationHref(n({ type }))).toBe('/project/7/issues/42');
+    expect(
+      getNotificationHref(
+        n({
+          type,
+          payload: { boardTitle: 'B', boardCode: 'B', cardCode: 'B-9' },
+        })
+      )
+    ).toBe('/project/7/issues/B-9');
     expect(getNotificationHref(n({ type, cardId: null }))).toBe(
       '/project/7/issues'
     );
@@ -59,10 +67,17 @@ describe('getNotificationHref', () => {
 
 describe('isViewingCard', () => {
   it('matches only the exact card route', () => {
-    expect(isViewingCard('/project/7/issues/42', 42)).toBe(true);
-    expect(isViewingCard('/project/7/issues/42/', 42)).toBe(true);
-    expect(isViewingCard('/project/7/issues/420', 42)).toBe(false);
-    expect(isViewingCard('/project/7/issues', 42)).toBe(false);
-    expect(isViewingCard('/project/7/issues/42', null)).toBe(false);
+    const card = n({
+      payload: { boardTitle: 'B', boardCode: 'B', cardCode: 'B-9' },
+    });
+    expect(isViewingCard('/project/7/issues/B-9', card)).toBe(true);
+    expect(isViewingCard('/project/7/issues/B-90', card)).toBe(false);
+    expect(isViewingCard('/project/7/issues/42', card)).toBe(true);
+    expect(isViewingCard('/project/7/issues/42/', card)).toBe(true);
+    expect(isViewingCard('/project/7/issues/420', card)).toBe(false);
+    expect(isViewingCard('/project/7/issues', card)).toBe(false);
+    expect(isViewingCard('/project/7/issues/42', n({ cardId: null }))).toBe(
+      false
+    );
   });
 });

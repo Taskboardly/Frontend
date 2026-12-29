@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import type { EntityId } from '@/config/interface';
 import type { AiProposalState } from '@/types/ai-assistant';
+import { issueHref } from '@/lib/issue-ref';
 
 interface ActionCardProps {
   boardId: EntityId;
@@ -248,7 +249,7 @@ function StatusLine({
       </span>
       {!isDelete && cardId && (
         <Link
-          href={`/project/${boardId}/issues/${cardId}`}
+          href={issueHref(boardId, { id: cardId, cardCode })}
           className="font-semibold text-accent hover:underline"
         >
           {t('aiAssistant.proposal.openCard')}

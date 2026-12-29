@@ -55,6 +55,7 @@ import { AiCardActions } from '@/components/ai-assistant/ai-card-actions';
 import { useAppSelector } from '@/redux/hooks';
 import { selectCurrentUser } from '@/redux/user/userSlice';
 import { useProjectRole, withFallbackRole } from '@/hooks/use-project-role';
+import { issueHref } from '@/lib/issue-ref';
 
 /* ─── Helpers ─── */
 
@@ -171,6 +172,8 @@ const InspectorSkeleton: React.FC<{ onClose: () => void }> = ({ onClose }) => (
 export interface IssueDetailProps {
   boardId?: EntityId;
   cardId?: EntityId;
+  /** Đang đổi mã ticket trên URL thành id → hiện khung chờ */
+  isResolving?: boolean;
   /** Đóng inspector (về danh sách / board) */
   onClose: () => void;
 }
@@ -180,7 +183,12 @@ export interface IssueDetailProps {
  * thanh soạn bình luận ghim đáy. Không tự đọc route param để có thể dùng lại
  * trên board.
  */
-export function IssueDetail({ boardId, cardId, onClose }: IssueDetailProps) {
+export function IssueDetail({
+  boardId,
+  cardId,
+  isResolving = false,
+  onClose,
+}: IssueDetailProps) {
   const fullPage = useIssueInspector()?.fullPage ?? false;
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -417,15 +425,15 @@ export function IssueDetail({ boardId, cardId, onClose }: IssueDetailProps) {
 
   /* ── Toolbar actions ── */
   const handleCopyLink = useCallback(async () => {
-    if (!boardId || !cardId) return;
-    const url = `${window.location.origin}/project/${boardId}/issues/${cardId}`;
+    if (!boardId || !card) return;
+    const url = `${window.location.origin}${issueHref(boardId, card)}`;
     try {
       await navigator.clipboard.writeText(url);
       toastHelpers.success({ title: t('issueDetail.linkCopied') });
     } catch {
       toastHelpers.error({ title: t('common.error.save') });
     }
-  }, [boardId, cardId, t]);
+  }, [boardId, card, t]);
 
   const handleDelete = useCallback(() => {
     if (!card) return;
@@ -490,7 +498,7 @@ export function IssueDetail({ boardId, cardId, onClose }: IssueDetailProps) {
     columns.reduce((sum, c) => sum + c.title.length, 0) <= SEGMENTED_MAX_CHARS;
 
   /* ── Loading / Error states ── */
-  if (isLoading) return <InspectorSkeleton onClose={onClose} />;
+  if (isResolving || isLoading) return <InspectorSkeleton onClose={onClose} />;
 
   if (error || !card) {
     return (

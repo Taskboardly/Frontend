@@ -16,6 +16,7 @@ import { PriorityLabel } from '@/components/issues/priority-flag';
 import type { EntityId } from '@/config/interface';
 import { isOverdue } from '@/utils/due-date';
 import { cn } from '@/lib/utils';
+import { matchesIssueRef } from '@/lib/issue-ref';
 
 export interface IssueBadgeValue {
   label: string;
@@ -31,6 +32,8 @@ export interface IssuePriorityValue {
 export interface IssueRow {
   id: EntityId;
   issueType: IssueBadgeValue | null;
+  /** Mã ticket thật để dựng link; `key` là chữ hiển thị ("—" khi thiếu mã) */
+  cardCode?: string;
   key: string;
   subject: string;
   assignee: string;
@@ -59,8 +62,8 @@ export interface IssuesTableProps {
   onPageChange: (page: number) => void;
   onPageSizeChange: (limit: number) => void;
   onRowClick?: (row: IssueRow) => void;
-  /** Issue đang mở trong inspector — tô nền accent nhạt */
-  selectedId?: string | number;
+  /** Issue đang mở trong inspector (id hoặc mã trên URL) — tô nền accent nhạt */
+  selectedRef?: string;
 }
 
 export const IssuesTable: React.FC<IssuesTableProps> = ({
@@ -72,7 +75,7 @@ export const IssuesTable: React.FC<IssuesTableProps> = ({
   onPageChange,
   onPageSizeChange,
   onRowClick,
-  selectedId,
+  selectedRef,
 }) => {
   const { t } = useTranslation();
   const params = useParams<{ projectId?: string }>();
@@ -112,7 +115,7 @@ export const IssuesTable: React.FC<IssuesTableProps> = ({
         render: (value, record) =>
           projectId ? (
             <Link
-              href={issueFullPageHref(projectId, record.id)}
+              href={issueFullPageHref(projectId, record)}
               onClick={event => event.stopPropagation()}
               className={cn(
                 'text-[12.5px] font-medium tabular-nums',
@@ -228,12 +231,11 @@ export const IssuesTable: React.FC<IssuesTableProps> = ({
   const handleRow = useCallback(
     (record: IssueRow) => ({
       onClick: onRowClick ? () => onRowClick(record) : undefined,
-      className:
-        selectedId != null && String(record.id) === String(selectedId)
-          ? 'bg-accent-soft hover:bg-accent-soft'
-          : undefined,
+      className: matchesIssueRef(selectedRef, record)
+        ? 'bg-accent-soft hover:bg-accent-soft'
+        : undefined,
     }),
-    [onRowClick, selectedId]
+    [onRowClick, selectedRef]
   );
 
   return (

@@ -13,6 +13,8 @@ import { toEntityIdOrUndefined } from '@/lib/entity-id';
 import type { EntityId } from '@/config/interface';
 import type { AiChatContext } from '@/types/ai-assistant';
 import { AiDrawer } from './ai-drawer';
+import { useIssueRef } from '@/hooks/use-issue-ref';
+import { issueRefFromPath } from '@/lib/issue-ref';
 
 export interface OpenAiAssistantOptions {
   /** Câu hỏi đưa vào composer. `autoSend` = gửi luôn thay vì chỉ điền sẵn. */
@@ -41,14 +43,12 @@ interface AiAssistantContextValue {
 
 const AiAssistantContext = createContext<AiAssistantContextValue | null>(null);
 
-const CARD_PAGE_PATTERN = /^\/project\/[^/]+\/issues\/(\d+)(\/|$)/;
-
 /** Suy ngữ cảnh từ URL để system prompt biết người dùng đang nhìn gì. */
-const contextFromPath = (pathname: string): AiChatContext | undefined => {
-  const cardMatch = CARD_PAGE_PATTERN.exec(pathname);
-  if (cardMatch) {
-    return { page: 'card', cardId: Number(cardMatch[1]) };
-  }
+const contextFromPath = (
+  pathname: string,
+  cardId?: EntityId
+): AiChatContext | undefined => {
+  if (issueRefFromPath(pathname)) return { page: 'card', cardId };
   if (/\/board(\/|$)/.test(pathname)) return { page: 'board' };
   if (/\/issues(\/|$)/.test(pathname)) return { page: 'issues' };
   if (/\/add-issue(\/|$)/.test(pathname)) return { page: 'add-issue' };
@@ -83,7 +83,12 @@ export function AiAssistantProvider({
     }
   }, [params?.projectId]);
 
-  const derivedContext = useMemo(() => contextFromPath(pathname), [pathname]);
+  // URL chứa mã ticket còn BE nhận cardId → đổi sang id (dùng chung cache với trang chi tiết).
+  const { cardId } = useIssueRef(issueRefFromPath(pathname));
+  const derivedContext = useMemo(
+    () => contextFromPath(pathname, cardId),
+    [pathname, cardId]
+  );
 
   // Đổi trang → bỏ ngữ cảnh ghi đè (ngữ cảnh mặc định luôn theo URL).
   useEffect(() => {
