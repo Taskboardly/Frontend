@@ -1,7 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import {
+  notFound,
+  useParams,
+  useRouter,
+  useSearchParams,
+} from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, Eye, EyeOff } from 'lucide-react';
 import { MarkdownEditor } from '@/components/ui/markdown-editor';
@@ -60,7 +65,9 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { useProjectRole, withFallbackRole } from '@/hooks/use-project-role';
+import { EmptyState } from '@/components/ui/empty-state';
 import { StateMessage } from '@/components/ui/state-message';
+import { isNotFoundError } from '@/lib/not-found-error';
 import { issueHref } from '@/lib/issue-ref';
 
 type AddIssueFormData = {
@@ -133,9 +140,12 @@ export default function AddIssuePage() {
     skip: 0,
     limit: 100,
   });
-  const { card: editCard, isLoading: isEditCardLoading } = useCardDetail(
-    isEditMode ? editId : undefined
-  );
+  const {
+    card: editCard,
+    isLoading: isEditCardLoading,
+    error: editCardError,
+    refetchCard: refetchEditCard,
+  } = useCardDetail(isEditMode ? editId : undefined);
 
   // GUEST chỉ xem nên không có màn này: sidebar và các nút đã ẩn, còn gõ thẳng
   // URL thì đưa về danh sách công việc (hoặc chi tiết công việc định sửa) kèm
@@ -597,6 +607,41 @@ export default function AddIssuePage() {
         subtitle={paneSubtitle}
       >
         <StateMessage variant="block" spinner i18nKey="common.loading" />
+      </Pane>
+    );
+  }
+
+  // Không có công việc để sửa: 404 thì sang trang 404, lỗi khác cho thử lại.
+  // Không vẽ form trống vì bấm lưu sẽ ghi đè công việc.
+  if (isEditMode && !editCard) {
+    if (isNotFoundError(editCardError)) notFound();
+    return (
+      <Pane
+        leading={
+          <IconButton aria-label={t('issueDetail.back')} onClick={handleBack}>
+            <ChevronLeft />
+          </IconButton>
+        }
+        title={paneTitle}
+        subtitle={paneSubtitle}
+      >
+        <PaneContent>
+          <EmptyState
+            card
+            title={t('issueDetail.loadError')}
+            description={t('issueDetail.loadErrorHint')}
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => refetchEditCard()}
+              >
+                {t('common.retry')}
+              </Button>
+            }
+          />
+        </PaneContent>
       </Pane>
     );
   }

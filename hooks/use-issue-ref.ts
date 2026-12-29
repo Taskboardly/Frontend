@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { retryUnlessNotFound } from '@/lib/not-found-error';
 import { CardService } from '@/lib/apis/card';
 import { parseIssueRef } from '@/lib/issue-ref';
 
@@ -10,7 +11,7 @@ export const useIssueRef = (ref?: string | null) => {
   const queryClient = useQueryClient();
   const { id, code } = parseIssueRef(ref);
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['card-id-by-code', code],
     queryFn: async () => {
       const card = await CardService.getByCode(code!);
@@ -18,9 +19,10 @@ export const useIssueRef = (ref?: string | null) => {
       return card.id;
     },
     enabled: !!code,
+    retry: retryUnlessNotFound,
     // Mã ticket không bao giờ đổi sang ticket khác.
     staleTime: Infinity,
   });
 
-  return { cardId: id ?? data, isLoading, error };
+  return { cardId: id ?? data, isLoading, error, refetch };
 };

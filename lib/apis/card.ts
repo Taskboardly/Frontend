@@ -26,14 +26,21 @@ export const CardService = {
     return await sendGet(`${API_ROOT}/v1/boards/${boardId}/cards/due`, params);
   },
 
+  /** Không toast khi lỗi: màn gọi tự hiện trang 404 / nút thử lại. */
   getDetail: async (cardId: EntityId): Promise<Card> => {
-    return await sendGet(`${API_ROOT}/v1/cards/${cardId}`);
+    return await sendGet(
+      `${API_ROOT}/v1/cards/${cardId}`,
+      {},
+      { silentError: true }
+    );
   },
 
-  /** Tra ticket theo mã (vd "TBL-53"). */
+  /** Tra ticket theo mã (vd "TBL-53"). Không toast khi lỗi, như `getDetail`. */
   getByCode: async (cardCode: string): Promise<Card> => {
     return await sendGet(
-      `${API_ROOT}/v1/cards/by-code/${encodeURIComponent(cardCode)}`
+      `${API_ROOT}/v1/cards/by-code/${encodeURIComponent(cardCode)}`,
+      {},
+      { silentError: true }
     );
   },
 
