@@ -14,6 +14,7 @@ import type {
   AiConversationListResponse,
   AiProposalPatch,
   AiProposalState,
+  AiReadFileResponse,
   AiSimilarCardsResponse,
   AiSuggestCardRequest,
   AiSuggestCardResponse,
@@ -49,6 +50,30 @@ const readErrorBody = async (
   }
 };
 
+/**
+ * Gọi `fetch`, tự xử lý 410 (hết hạn access token → refresh rồi gọi lại 1 lần)
+ * giống interceptor axios. Lỗi ném `AiHttpError` kèm mã để hiện đúng ngôn ngữ.
+ */
+const fetchWithRefresh = async (
+  send: () => Promise<Response>
+): Promise<Response> => {
+  let res = await send();
+  if (res.status === 410) {
+    // Dùng chung promise refresh với interceptor axios (dedupe + lưu token mới).
+    await refreshAccessToken();
+    res = await send();
+  }
+  if (!res.ok || !res.body) {
+    const { message, errorCode } = await readErrorBody(res);
+    throw new AiHttpError(
+      res.status,
+      message ?? `Request failed (${res.status})`,
+      errorCode
+    );
+  }
+  return res;
+};
+
 const postChat = (request: AiChatRequest, signal?: AbortSignal) =>
   fetch(`${API_ROOT}/v1/ai/chat`, {
     method: 'POST',
@@ -63,32 +88,32 @@ const postChat = (request: AiChatRequest, signal?: AbortSignal) =>
   });
 
 export const AiService = {
-  /**
-   * Mở stream SSE. Không dùng axios helper (không stream được). Tự xử lý 410
-   * (hết hạn access token → refresh rồi gọi lại 1 lần) giống interceptor axios.
-   */
-  streamChat: async (
+  /** Mở stream SSE. Không dùng axios helper (không stream được). */
+  streamChat: (
     request: AiChatRequest,
     signal?: AbortSignal
-  ): Promise<Response> => {
-    let res = await postChat(request, signal);
+  ): Promise<Response> => fetchWithRefresh(() => postChat(request, signal)),
 
-    if (res.status === 410) {
-      // Dùng chung promise refresh với interceptor axios (dedupe + lưu token mới).
-      await refreshAccessToken();
-      res = await postChat(request, signal);
-    }
-
-    if (!res.ok || !res.body) {
-      const { message, errorCode } = await readErrorBody(res);
-      throw new AiHttpError(
-        res.status,
-        message ?? `Request failed (${res.status})`,
-        errorCode
-      );
-    }
-
-    return res;
+  /** BE đọc phần chữ của file; file gốc không được lưu. */
+  readFile: async (
+    boardId: EntityId,
+    file: File,
+    signal?: AbortSignal
+  ): Promise<AiReadFileResponse> => {
+    const formData = new FormData();
+    formData.append('boardId', String(boardId));
+    formData.append('file', file, file.name);
+    const res = await fetchWithRefresh(() =>
+      fetch(`${API_ROOT}/v1/ai/files`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: authorizationHeader(),
+        body: formData,
+        signal,
+      })
+    );
+    const body = (await res.json()) as { item: AiReadFileResponse };
+    return body.item;
   },
 
   listConversations: async (

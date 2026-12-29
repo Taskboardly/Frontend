@@ -1408,6 +1408,20 @@ const vi = {
     close: 'Đóng',
     placeholder: 'Hỏi về board, hoặc nhờ tạo / sửa card…',
     hint: 'Enter để gửi · Shift+Enter xuống dòng · Ctrl+J bật/tắt',
+    file: {
+      attach: 'Đính kèm file (PDF, Word, txt, csv)',
+      remove: 'Bỏ file {{name}}',
+      reading: 'Đang đọc file…',
+      truncated: 'File dài, trợ lý chỉ đọc phần đầu',
+      drop: 'Thả file vào đây để trợ lý đọc',
+      dropHint: 'PDF, Word, txt, csv · tối đa 5 MB',
+      defaultPrompt:
+        'Đọc file này và phân tích. Nếu là danh sách công việc, gợi ý người phù hợp cho từng việc dựa trên việc họ đã làm và soạn đề xuất tạo card.',
+      unsupported:
+        'Trợ lý chưa đọc được loại file của "{{name}}". Hãy lưu thành PDF hoặc Word (.docx).',
+      tooLarge: 'File "{{name}}" lớn hơn 5 MB.',
+      tooMany: 'Mỗi tin nhắn kèm tối đa {{count}} file.',
+    },
     send: 'Gửi',
     stop: 'Dừng',
     retry: 'Thử lại',
@@ -1552,6 +1566,8 @@ const vi = {
       NOT_BOARD_MEMBER: 'Bạn không phải thành viên của board này.',
       NETWORK: 'Mất kết nối tới server.',
       INTERNAL_ERROR: 'Có lỗi xảy ra. Vui lòng thử lại.',
+      AI_FILE_UNREADABLE:
+        'Không tìm thấy chữ trong file. PDF scan (ảnh chụp) chưa được hỗ trợ.',
     },
   },
 };
