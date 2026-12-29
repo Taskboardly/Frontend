@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowRight,
@@ -20,7 +19,8 @@ import type {
   AiProposalItemResult,
   AiProposalState,
 } from '@/types/ai-assistant';
-import { issueHref } from '@/lib/issue-ref';
+import { issueFullPageHref } from '@/lib/issue-ref';
+import { AiIssueLink } from './ai-issue-link';
 
 interface BulkActionCardProps {
   boardId: EntityId;
@@ -284,11 +284,16 @@ function BulkRow({
               editable && 'cursor-pointer'
             )}
           >
-            <span className="mr-1 tabular-nums text-muted">
-              {isCreate
-                ? `${index + 1}.`
-                : (result?.cardCode ?? item.card?.cardCode)}
-            </span>
+            {item.card && !isCreate ? (
+              <AiIssueLink
+                href={issueFullPageHref(boardId, item.card)}
+                className="mr-1 tabular-nums text-accent hover:underline"
+              >
+                {item.card.cardCode}
+              </AiIssueLink>
+            ) : (
+              <span className="mr-1 tabular-nums text-muted">{index + 1}.</span>
+            )}
             {title}
           </label>
 
@@ -367,8 +372,8 @@ function BulkRow({
             <p className="mt-1 text-[12px] text-danger">{result.error}</p>
           )}
           {result?.status === 'applied' && cardId && (
-            <Link
-              href={issueHref(boardId, {
+            <AiIssueLink
+              href={issueFullPageHref(boardId, {
                 id: cardId,
                 cardCode: result.cardCode ?? item.card?.cardCode,
               })}
@@ -376,7 +381,7 @@ function BulkRow({
             >
               {t('aiAssistant.proposal.openCard')}
               {result.cardCode ? ` ${result.cardCode}` : ''}
-            </Link>
+            </AiIssueLink>
           )}
         </div>
       </div>

@@ -2,9 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { type Components, type Options } from 'react-markdown';
 import { Check, CircleX, Copy, FileText, LoaderCircle } from 'lucide-react';
 import { MARKDOWN_REMARK_PLUGINS } from '@/constant/markdown';
+import { useCurrentProject } from '@/hooks/use-current-project';
+import { remarkTicketLinks } from '@/lib/ai-ticket-links';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import type { EntityId } from '@/config/interface';
@@ -15,12 +17,27 @@ import type {
 } from '@/types/ai-assistant';
 import { ActionCard } from './action-card';
 import { BulkActionCard } from './bulk-action-card';
+import { AiIssueLink } from './ai-issue-link';
 import { AiMark } from './ai-mark';
 import { CardChipList } from './card-chip-list';
 
 /** Markdown của câu trả lời: 14.5px/1.6, chữ ink-2, code trên nền fill. */
 const markdownClassName =
   'max-w-none text-[14.5px] leading-[1.6] text-ink-2 text-pretty [&_h1]:text-base [&_h1]:font-semibold [&_h1]:text-ink [&_h1]:mt-3 [&_h1]:mb-1 [&_h2]:text-[15px] [&_h2]:font-semibold [&_h2]:text-ink [&_h2]:mt-3 [&_h2]:mb-1 [&_h3]:text-[14.5px] [&_h3]:font-semibold [&_h3]:text-ink [&_h3]:mt-2 [&_h3]:mb-1 [&_h1:first-child]:mt-0 [&_h2:first-child]:mt-0 [&_h3:first-child]:mt-0 [&_p]:mb-2 [&_p:last-child]:mb-0 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-2 [&_ul:last-child]:mb-0 [&_ol:last-child]:mb-0 [&_li]:mb-1 [&_li]:marker:text-muted [&_strong]:font-semibold [&_strong]:text-ink [&_em]:italic [&_a]:text-accent [&_a]:font-medium [&_a]:hover:underline [&_blockquote]:border-l-2 [&_blockquote]:border-line-strong [&_blockquote]:pl-3 [&_blockquote]:text-muted [&_code]:bg-fill [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded-md [&_code]:text-[13px] [&_code]:font-mono [&_code]:text-ink [&_pre]:bg-fill [&_pre]:p-3 [&_pre]:rounded-xl [&_pre]:overflow-x-auto [&_pre]:mb-2 [&_pre]:text-[13px] [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_table]:w-full [&_table]:text-[13px] [&_table]:mb-2 [&_table]:tabular-nums [&_th]:text-left [&_th]:font-semibold [&_th]:text-muted [&_th]:border-b [&_th]:border-line [&_th]:px-2 [&_th]:py-1.5 [&_td]:border-b [&_td]:border-line-2 [&_td]:px-2 [&_td]:py-1.5 [&_hr]:my-3 [&_hr]:border-line';
+
+/** Link trong app chuyển trang tại chỗ, không tải lại (tải lại là mất khung chat). */
+const MARKDOWN_COMPONENTS: Components = {
+  a: ({ href = '', children, title }) =>
+    href.startsWith('/') ? (
+      <AiIssueLink href={href} title={title}>
+        {children}
+      </AiIssueLink>
+    ) : (
+      <a href={href} title={title}>
+        {children}
+      </a>
+    ),
+};
 
 interface MessageListProps {
   boardId: EntityId;
@@ -270,16 +287,11 @@ function Block({
   switch (block.kind) {
     case 'text':
       return (
-        <div
-          className={cn(
-            markdownClassName,
-            isStreamingTail && 'ai-streaming-tail'
-          )}
-        >
-          <ReactMarkdown remarkPlugins={MARKDOWN_REMARK_PLUGINS}>
-            {block.text}
-          </ReactMarkdown>
-        </div>
+        <AnswerText
+          boardId={boardId}
+          text={block.text}
+          isStreamingTail={isStreamingTail}
+        />
       );
     case 'tool':
       return <ToolActivity block={block} />;
@@ -332,6 +344,38 @@ function Block({
     default:
       return null;
   }
+}
+
+function AnswerText({
+  boardId,
+  text,
+  isStreamingTail,
+}: {
+  boardId: EntityId;
+  text: string;
+  isStreamingTail: boolean;
+}) {
+  const { code: boardCode } = useCurrentProject();
+  const remarkPlugins = useMemo<Options['remarkPlugins']>(
+    () => [
+      ...MARKDOWN_REMARK_PLUGINS,
+      [remarkTicketLinks, { boardId, boardCode }],
+    ],
+    [boardId, boardCode]
+  );
+
+  return (
+    <div
+      className={cn(markdownClassName, isStreamingTail && 'ai-streaming-tail')}
+    >
+      <ReactMarkdown
+        remarkPlugins={remarkPlugins}
+        components={MARKDOWN_COMPONENTS}
+      >
+        {text}
+      </ReactMarkdown>
+    </div>
+  );
 }
 
 function ToolActivity({
