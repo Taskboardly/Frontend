@@ -3,7 +3,6 @@
 import { createContext, useContext } from 'react';
 import { Inbox } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { issueHref, type IssueRef } from '@/lib/issue-ref';
 
 interface IssueInspectorContextValue {
   /** Đóng inspector (về danh sách / board) */
@@ -14,13 +13,11 @@ interface IssueInspectorContextValue {
   fullPage: boolean;
 }
 
-/** Tham số URL bật chế độ trang riêng cho chi tiết issue. */
-export const FULL_VIEW_PARAM = 'view';
-export const FULL_VIEW_VALUE = 'full';
-
-/** Link mở issue thành trang riêng (dùng cho mã ticket). */
-export const issueFullPageHref = (boardId: string | number, issue: IssueRef) =>
-  `${issueHref(boardId, issue)}?${FULL_VIEW_PARAM}=${FULL_VIEW_VALUE}`;
+export {
+  FULL_VIEW_PARAM,
+  FULL_VIEW_VALUE,
+  issueFullPageHref,
+} from '@/lib/issue-ref';
 
 /** Lớp cho mã ticket dạng link: gạch chân + đổi màu khi rê chuột. */
 export const ISSUE_KEY_LINK_CLASS =

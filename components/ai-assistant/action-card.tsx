@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowRight,
@@ -13,7 +12,8 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import type { EntityId } from '@/config/interface';
 import type { AiProposalState } from '@/types/ai-assistant';
-import { issueHref } from '@/lib/issue-ref';
+import { issueFullPageHref } from '@/lib/issue-ref';
+import { AiIssueLink } from './ai-issue-link';
 
 interface ActionCardProps {
   boardId: EntityId;
@@ -89,9 +89,12 @@ export function ActionCard({
       <div className="px-4 py-3">
         {proposal.card && (isUpdate || isDelete) && (
           <p className="mb-2.5 text-[15px] font-medium leading-snug text-ink">
-            <span className="tabular-nums text-muted">
+            <AiIssueLink
+              href={issueFullPageHref(boardId, proposal.card)}
+              className="tabular-nums text-accent hover:underline"
+            >
               {proposal.card.cardCode}
-            </span>{' '}
+            </AiIssueLink>{' '}
             {proposal.card.title}
           </p>
         )}
@@ -248,12 +251,12 @@ function StatusLine({
         </span>
       </span>
       {!isDelete && cardId && (
-        <Link
-          href={issueHref(boardId, { id: cardId, cardCode })}
+        <AiIssueLink
+          href={issueFullPageHref(boardId, { id: cardId, cardCode })}
           className="font-semibold text-accent hover:underline"
         >
           {t('aiAssistant.proposal.openCard')}
-        </Link>
+        </AiIssueLink>
       )}
     </div>
   );

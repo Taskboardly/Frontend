@@ -13,6 +13,17 @@ const ISSUE_PATH = /^\/project\/[^/]+\/issues\/([^/]+)(?:\/|$)/;
 export const issueHref = (boardId: string | number, issue: IssueRef): string =>
   `/project/${boardId}/issues/${encodeURIComponent(issue.cardCode || String(issue.id))}`;
 
+/** Tham số URL bật chế độ trang riêng cho chi tiết issue. */
+export const FULL_VIEW_PARAM = 'view';
+export const FULL_VIEW_VALUE = 'full';
+
+/** Link mở issue thành trang riêng (dùng cho mã ticket). */
+export const issueFullPageHref = (
+  boardId: string | number,
+  issue: IssueRef
+): string =>
+  `${issueHref(boardId, issue)}?${FULL_VIEW_PARAM}=${FULL_VIEW_VALUE}`;
+
 /** Đoạn cuối URL chi tiết ticket: toàn chữ số là id (link cũ), còn lại là mã. */
 export const parseIssueRef = (
   value?: string | null
